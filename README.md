@@ -265,6 +265,10 @@ These devices are split into a device and an unit (the function itself). The dev
 
 - new IKEA lamp commands issue #625
 
+### 2.7.0-rest.9 (local preview)
+
+- Expose lamp modes and presets, button event times, meter directions, individual measurement times and smart meter status (#625, #708, #315, #639).
+
 ### 2.7.0-rest.8 (local preview)
 
 - Distinguish the set point from MAX, OFF, boost and window mode without changing numeric tsoll or hkrmode semantics (#486, #797, #504).

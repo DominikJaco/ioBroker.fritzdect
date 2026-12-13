@@ -165,6 +165,13 @@ Fehlende Angaben sind `null`. Die nächsten Änderungen stammen aus der Übersic
 
 `boostEndTimeUnix` und `windowOpenEndTimeUnix` enthalten das gemeldete Ende in Unix-Sekunden. Ohne gültige Endzeit oder bei inaktivem Modus steht dort `null`. Die bisherigen Schalter und Zeitangaben bleiben erhalten. MAX und zeitlich begrenzter Boost lassen sich damit unterscheiden.
 
+### Lampen, Taster und Stromzähler
+
+- Lampen zeigen `colorMode`, `colorPresetId` und `supportedColorModes` (JSON). `unmapped_hue` und `unmapped_saturation` steuern freie Farben unabhängig von der Palette. Auch dimmbare Lampen ohne Farbschnittstelle erhalten die Dimmerrolle.
+- Taster erhalten `buttonState` und `lastEventTime` (Unix-Sekunden). Ohne gemeldeten Zeitpunkt steht dort `null`. Die aktuelle Displayseite wird nicht aus einem Tastendruck abgeleitet.
+- Für `avmMeter` und `avmMeterFeedIn` unterscheidet `meterDirection` Bezug (`supply`) und Einspeisung (`feedIn`). `lastInfoTimePower`, `lastInfoTimeVoltage`, `lastInfoTimeCurrent` und `lastInfoTimeEnergy` geben je Messgröße die gemeldete Zeit in Unix-Sekunden an. `multimeterState` beschreibt den Zustand der Messschnittstelle.
+- Bei einer Smartmeter-Schnittstelle zeigen `smartmeterInterfaceState` und `smartmeterState` (JSON-Liste) den Zustand und die gemeldeten Hinweise. Die Seriennummer des Zählers wird nicht als Datenpunkt angelegt.
+
 ## Geräte über REST abrufen (Diagnose im AHA-Modus)
 
 1. Die Instanz mit den gespeicherten FRITZ!Box-Zugangsdaten starten und die Anmeldung abwarten.

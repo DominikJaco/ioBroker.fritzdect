@@ -236,4 +236,87 @@ describe('REST controls', () => {
             assert.equal(fields.level.val, 128);
         }
     });
+    it('keeps free colors separate from palettes and sends zero without toggling power', async () => {
+        const { unit, ch, writes, send } = setup();
+        const preset = { hueFromPalette: 90, saturationFromPalette: 200, presetId: 0 };
+        Object.assign(ch, { palette: [preset] });
+        Object.assign(unit.interfaces, {
+            colorControlInterface: {
+                state: 'valid',
+                activeHsColorPreset: preset,
+                hsColor: { hue: 30, saturation: 40 },
+                currentColorMode: 'hueSaturation',
+                supportedColorModes: ['hueSaturation'],
+            },
+        });
+        const fields = fieldsFor(ch, {}, null);
+        assert.equal(fields.colorPresetId.val, 0);
+        assert.equal(fields.hue.val, 90);
+        assert.equal(fields.unmapped_hue.val, 30);
+        assert.equal(fields.supportedColorModes.val, '["hueSaturation"]');
+        await send('unmapped_saturation', 0);
+        await send('unmapped_hue', 0);
+        await send('hue', 90);
+        assert.deepEqual(
+            writes.map(w => w.payload.interfaces),
+            [
+                { colorControlInterface: { hsColor: { hue: 30, saturation: 0 } } },
+                { colorControlInterface: { hsColor: { hue: 0, saturation: 40 } } },
+                { colorControlInterface: { activeHsColorPreset: { presetId: 0 } } },
+            ],
+        );
+    });
+    it('recognizes dimmable lights without a color interface and keeps button event times separate', () => {
+        const item = {
+            UID: 'a',
+            ain: 'a',
+            isConnected: true,
+            unitType: 'dimmableLight',
+            interfaces: {
+                levelControlInterface: { state: 'valid', level: 0 },
+                buttonInterface: { state: 'valid', lastEventTime: 1234 },
+            },
+        };
+        const fields = fieldsFor(model(item), {}, null);
+        assert.equal(fields.levelpercentage.role, 'level.dimmer');
+        assert.equal(fields.lastEventTime.val, 1234);
+        assert.equal(fields.lastpressedtimestamp.val, String(new Date(1234000)));
+        item.interfaces.buttonInterface.lastEventTime = 0;
+        assert.equal(fieldsFor(model(item), {}, null).lastEventTime.val, null);
+    });
+    it('distinguishes supply and feed-in meters, timestamps and status without exposing meter IDs', () => {
+        for (const [unitType, direction] of [
+            ['avmMeter', 'supply'],
+            ['avmMeterFeedIn', 'feedIn'],
+        ]) {
+            const interfaces = {
+                multimeterInterface: {
+                    state: 'valid',
+                    energy: 0,
+                    power: -2000,
+                    lastInfoTimeEnergy: 1500,
+                    lastInfoTimePower: 1200,
+                    lastInfoTimeCurrent: null,
+                },
+                smartmeterInterface: {
+                    state: 'valid',
+                    smartmeterState: ['reducedResolution'],
+                    smartmeterId: 'private-id',
+                },
+            };
+            const ch = model({ UID: 'a', ain: 'a', unitType, interfaces, isConnected: true });
+            const fields = fieldsFor(ch, {}, null);
+            assert.equal(fields.meterDirection.val, direction);
+            assert.equal(fields.energy.val, 0);
+            assert.equal(fields.power.val, -2);
+            assert.equal(fields.lastInfoTimeEnergy.val, 1500);
+            assert.equal(fields.lastInfoTimePower.val, 1200);
+            assert.equal(fields.lastInfoTimeCurrent.val, null);
+            assert.equal(fields.lastInfoTimeVoltage.val, null);
+            assert.equal(fields.smartmeterState.val, '["reducedResolution"]');
+            assert.ok(!JSON.stringify(fields).includes('private-id'));
+            interfaces.multimeterInterface.state = 'notConnected';
+            assert.equal(fieldsFor(ch, {}, null).energy.val, undefined);
+        }
+    });
 });

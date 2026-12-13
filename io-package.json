@@ -1,8 +1,21 @@
 {
     "common": {
         "name": "fritzdect",
-        "version": "2.7.0-rest.8",
+        "version": "2.7.0-rest.9",
         "news": {
+            "2.7.0-rest.9": {
+                "en": "Add light modes, button timestamps and energy meter status.",
+                "de": "Lichtmodi, Tasterzeitpunkte und Zählerstatus ergänzen.",
+                "ru": "Добавлены режимы ламп, время нажатий и состояние счётчика.",
+                "pt": "Modos de luz, horas dos botões e estado do contador.",
+                "nl": "Lichtstanden, tijdstippen van knopdrukken en meterstatus toegevoegd.",
+                "fr": "Modes des lampes, horodatage des boutons et état du compteur.",
+                "it": "Modalità delle luci, orari dei pulsanti e stato del contatore.",
+                "es": "Modos de luz, horas de pulsación y estado del contador.",
+                "pl": "Tryby lamp, czas naciśnięć i stan licznika.",
+                "uk": "Режими ламп, час натискань і стан лічильника.",
+                "zh-cn": "新增灯光模式、按键时间和电表状态。"
+            },
             "2.7.0-rest.8": {
                 "en": "Expose thermostat modes independently of the stored target.",
                 "de": "Thermostatmodi getrennt vom gespeicherten Sollwert anzeigen.",
