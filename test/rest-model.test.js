@@ -175,6 +175,11 @@ describe('REST controls', () => {
         await send('blindsstop', true);
         await send('blindsclose', true);
         await send('levelpercentage', 100);
+        assert.deepEqual(await send('level', 128), { level: 128, levelpercentage: 50 });
+        Object.assign(unit.interfaces, { levelControlInterface: { state: 'valid', level: 75 } });
+        const fields = fieldsFor(model(unit), {}, null);
+        assert.equal(fields.level.val, 191);
+        assert.equal(fields.levelpercentage.val, 75);
         await send('unmapped_saturation', 100);
         await send('temperature', 3000);
         assert.deepEqual(
@@ -184,7 +189,8 @@ describe('REST controls', () => {
                 { blindInterface: { blindAction: 'moveUp' } },
                 { blindInterface: { blindAction: 'stop' } },
                 { blindInterface: { blindAction: 'moveDown' } },
-                { levelControlInterface: { level: 255 } },
+                { levelControlInterface: { level: 100 } },
+                { levelControlInterface: { level: 50 } },
                 { colorControlInterface: { hsColor: { hue: 30, saturation: 100 } } },
                 { colorControlInterface: { colorTemperature: 3000 } },
             ],

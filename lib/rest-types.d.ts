@@ -28,14 +28,24 @@ export interface OverviewItem {
 
 /** One ioBroker state with optional metadata for writable controls. */
 export interface RestField {
+    /** Current value. Undefined skips a state update. */
     val: string | number | boolean | null | undefined;
+    /** ioBroker data type */
     type: string;
+    /** ioBroker role */
     role: string;
+    /** Allow a control command */
     write?: boolean;
+    /** Initialize once, preserving local duration settings */
     initial?: boolean;
+    /** Display unit */
     unit?: string;
+    /** Minimum value */
     min?: number;
+    /** Maximum value */
     max?: number;
+    /** Allowed increment */
     step?: number;
+    /** Mode labels */
     states?: Record<number, string>;
 }
