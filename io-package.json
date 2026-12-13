@@ -1,8 +1,21 @@
 {
     "common": {
         "name": "fritzdect",
-        "version": "2.7.0-rest.11",
+        "version": "2.7.0-rest.12",
         "news": {
+            "2.7.0-rest.12": {
+                "en": "Decode blind obstacle and overheating alarms for AHA and REST.",
+                "de": "Hindernisse und Motorüberhitzung bei Rollläden über AHA und REST getrennt anzeigen.",
+                "ru": "Раздельные сигналы препятствия и перегрева привода жалюзи через AHA и REST.",
+                "pt": "Alarmes de obstáculo e sobreaquecimento das persianas por AHA e REST.",
+                "nl": "Aparte meldingen voor obstakel en oververhitting van rolluiken via AHA en REST.",
+                "fr": "Alertes distinctes pour obstacle et surchauffe des volets via AHA et REST.",
+                "it": "Avvisi per ostacoli e surriscaldamento delle tapparelle tramite AHA e REST.",
+                "es": "Alarmas de obstáculo y sobrecalentamiento de persianas por AHA y REST.",
+                "pl": "Oddzielne alarmy przeszkody i przegrzania rolety przez AHA i REST.",
+                "uk": "Окремі сигнали перешкоди та перегріву жалюзі через AHA й REST.",
+                "zh-cn": "通过 AHA 和 REST 分别显示卷帘障碍和过热警报。"
+            },
             "2.7.0-rest.11": {
                 "en": "Add an optional nearest palette color command for REST lamps.",
                 "de": "Zusätzlicher REST-Befehl für die nächste Palettenfarbe.",

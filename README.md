@@ -232,7 +232,7 @@ sendTo('fritzdect.0', 'update', null, e => {
 - updates to the thermostat are within a 15min range, depending on the previous communication of thermostat with fritzbox the next cycle is sooner or later, but definitely not imediately after an ioBroker intervention
 - if a windowopenactiv is set on a thermostat, which is part of a group, then the whole group and its thermostats is set to windowopenactiv (function inside the FB)
 - only a few color temperatures are accepted (mapped already be the API to valid ones)
-- only the predefined colors are valid combinations (getcolordefaults)
+- Available colors depend on the lamp. Use `getcolordefaults` for AHA presets or `colorPalette` for REST presets.
 
 ## Write only on changes to the objects
 
@@ -254,15 +254,16 @@ These devices are split into a device and an unit (the function itself). The dev
 - use exclude possibility in adapter config, to disable communication related to newer functions
 - some datapoints are unavailable in newer FB-FW-versions (i.e. buttons of DECT440)
 
-## TODO:
+## Additional lamp and blind controls
 
-- blind alert state -> decode bit array
+- REST color lamps with a usable palette accept a JSON string such as `{"hue":359,"saturation":200}` on `nearestColor`. The adapter selects the closest preset on the hue/saturation disk. Existing color controls are unchanged.
+- For blinds, use `blindAlertActive`, `blindObstacle`, `blindOverheat` and `blindAlertMask` to distinguish alarms. AHA supplies a bit mask. REST reports named alerts. Unknown data is represented by `null`. The legacy `state` keeps its previous behavior.
 
 ## Changelog
 
-### **WORK IN PROGRESS**
+### 2.7.0-rest.12 (local preview)
 
-- new IKEA lamp commands issue #625
+- Decode AHA blind alarm bits and REST alert names into four additional read-only states without changing legacy `state`.
 
 ### 2.7.0-rest.11 (local preview)
 

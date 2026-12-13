@@ -182,6 +182,12 @@ Bei Farblampen mit gemeldeter Farbfunktion und gültiger Palette kann `nearestCo
 
 Die Bestätigung enthält die ausgewählte `presetId` sowie `hue` und `saturation` als JSON. `colorPalette` zeigt die verfügbaren Einträge der Zentrale. Die Unterstützung einzelner Farben hängt von der Lampe ab. Der Adapter sendet nur die ausgewählte Voreinstellung. Bei fehlender Palette, ungültigen Werten oder gesperrtem Gerät sendet er keinen Farbbefehl. Die bisherigen Farb-Datenpunkte bleiben unabhängig.
 
+### Rollladenalarme über AHA und REST
+
+`blindObstacle` meldet ein Hindernis und `blindOverheat` eine Überhitzung des Motors. `blindAlertActive` zeigt an, ob ein Alarm vorliegt. `blindAlertMask` enthält bei AHA die empfangene Bitmaske und bei REST die Zuordnung der gemeldeten Alarmnamen. 0 bedeutet kein Alarm, 1 Hindernis, 2 Überhitzung und 3 beides. Unbekannte Angaben bleiben `null`. Die Datenpunkte sind nur lesbar. Bei einem offline gemeldeten Gerät zuerst `present` prüfen.
+
+Das bisherige `state` bleibt unverändert. Für die gemeinsame Auswertung beider Alarmarten `blindAlertActive` verwenden. Die Bitbelegung beschreibt die [AHA-Dokumentation](https://fritz.support/resources/AHA-HTTP-Interface.pdf) im Abschnitt zum Alarmsensor.
+
 ## Geräte über REST abrufen (Diagnose im AHA-Modus)
 
 1. Die Instanz mit den gespeicherten FRITZ!Box-Zugangsdaten starten und die Anmeldung abwarten.

@@ -23,6 +23,7 @@ let Fritz;
 })().catch((err) => console.error(err));
 */
 const parser = require('./lib/xml2json.js');
+const { publishAhaBlindAlerts } = require('./lib/blind-alerts');
 const { createRestAdapter } = require('./lib/rest-adapter');
 const { getRestDevices, RestDeviceError } = require('./lib/rest-devices.js');
 
@@ -1844,6 +1845,9 @@ class Fritzdect extends utils.Adapter {
         this.log.debug('======================================');
         this.log.debug(`With ${ident} got the following device/group to parse ${JSON.stringify(array)}`);
         try {
+            if (array.blind) {
+                await publishAhaBlindAlerts(this, ident, array.alert?.state);
+            }
             await Promise.all(
                 Object.entries(array).map(async ([key, value]) => {
                     if (Array.isArray(value)) {
@@ -2511,9 +2515,7 @@ class Fritzdect extends utils.Adapter {
                         key == 'adaptiveHeatingRunning' ||
                         key == 'adaptiveHeatingActive'
                     ) {
-                        // hier Prüfung ob bei rolladen/alert/state mehr als bool drin ist und damit wird es parseInt
-                        // if ( value.length() >1 ) { await this.setStateAsync('DECT_' + ain + '.' + key, {	val: value.toString(), ack: true });} else {}
-                        // oder eben alles ungleich 0 ist erstmal Fehler
+                        // Preserve the legacy boolean. Blind alarm bits have separate read-only states.
                         // A response requested before a switch command completed can still contain the old state.
                         if (key === 'state' || key === 'simpleonoff') {
                             const command = this.switchCommands.get(ain);
@@ -3160,7 +3162,6 @@ class Fritzdect extends utils.Adapter {
                         }
                     }
                     //create alert
-                    // hier irgendwie blinds alart als string behandeln. :-((
                     if (device.alert) {
                         this.log.debug('setting up alert ');
                         await Promise.all(
@@ -3385,6 +3386,8 @@ class Fritzdect extends utils.Adapter {
                     // create blind
                     if (device.blind) {
                         this.log.debug('setting up blind ');
+                        const alert = [false, 0, '0'].includes(device.present) ? null : device.alert?.state;
+                        await publishAhaBlindAlerts(this, identifier, alert, true);
                         await Promise.all(
                             Object.keys(device.blind).map(async key => {
                                 //await this.asyncForEach(Object.keys(device.blind), async (key) => {
