@@ -44,12 +44,31 @@ Ab Version `2.7.0-rest.2` zeigt `configUID` den Leseversuch für die Thermostatk
 Bei einem verbundenen Thermostat mit Leerzeichen in der UID prüft `unitUID` zusätzlich den Einzelabruf
 der Einheit. Damit lässt sich erkennen, ob beide Pfade betroffen sind. Der Test sendet keine Schaltbefehle.
 
-Bei HTTP 400 prüft der Adapter für numerische DECT-Kennungen mit Leerzeichen weitere Schreibweisen.
+Bei HTTP 400 prüft der Adapter für numerische DECT-Kennungen mit Leerzeichen weitere Schreibweisen, außer bei Fehler 3001.
 Beispielsweise bedeutet `%20:400 → kompakt:OK`, dass nur der zweite Abruf ohne Leerzeichen erfolgreich war.
 Eine Zahl in Klammern ist der Fehlercode der Zentrale. Der Adapter akzeptiert nur Antworten mit der
 ursprünglichen UID und prüft die AIN, sofern sie mitgeliefert wird. Er merkt sich eine erfolgreiche
 Schreibweise pro Einheit und Pfad für die laufende Instanz. Schreibbefehle werden nur einmal über
 den zuvor geprüften Pfad gesendet.
+
+### Zugriff verweigert (3001)
+
+Ab `2.7.0-rest.3` meldet der Adapter fehlende Zugriffsrechte bei der Konfigurationsabfrage gesammelt.
+Die Übersicht kann weiterhin Messwerte liefern. Die betroffene Einheit erhält in diesem Durchlauf keine
+Freigabe für `offsetSet`. Ein vorhandener Offset kann veraltet sein. Der Adapter prüft die Berechtigung
+bei der nächsten Abfrage automatisch erneut.
+
+Mit diesem Test lassen sich ohne Geräteabfragen die Rechte der aktuellen Sitzung prüfen.
+
+```bash
+node test/rest-live.js http://fritz.box BENUTZERNAME --rights
+```
+
+Der Test meldet sich an, zeigt nur `HomeAuto`, `BoxAdmin` und `App` an und meldet sich wieder ab.
+`1` bedeutet Lesezugriff, `2` Lese- und Schreibzugriff und `–` kein gemeldetes Recht.
+Siehe [FRITZ! zur Session-ID](https://fritz.support/resources/HTTP_Session-ID_DE.pdf).
+Auch `--overview` zeigt diese Zeile. Fehler 3001 allein sagt nicht, welches Recht für den jeweiligen Aufruf fehlt.
+Der Adapter ändert keine Berechtigungen.
 
 ### Pro Instanz aktivieren und zurückwechseln
 

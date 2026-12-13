@@ -1,8 +1,21 @@
 {
     "common": {
         "name": "fritzdect",
-        "version": "2.7.0-rest.2",
+        "version": "2.7.0-rest.3",
         "news": {
+            "2.7.0-rest.3": {
+                "en": "Report REST permission error 3001 without UID retries and show session rights in the live test.",
+                "de": "REST-Fehler 3001 als fehlende Berechtigung melden, UID-Versuche beenden und Sitzungsrechte im Live-Test zeigen.",
+                "ru": "Сообщение об ошибке доступа REST 3001 без повторной проверки UID и вывод прав сеанса в тесте.",
+                "pt": "Indicar o erro de permissão REST 3001 sem repetir o UID e mostrar os direitos da sessão no teste.",
+                "nl": "Meld REST-toegangsfout 3001 zonder nieuwe UID-pogingen en toon sessierechten in de test.",
+                "fr": "Signaler l’erreur d’autorisation REST 3001 sans réessayer l’UID et afficher les droits de session dans le test.",
+                "it": "Segnala l’errore di autorizzazione REST 3001 senza riprovare l’UID e mostra i diritti della sessione nel test.",
+                "es": "Indicar el error de permisos REST 3001 sin reintentar el UID y mostrar los permisos de sesión en la prueba.",
+                "pl": "Zgłaszanie błędu uprawnień REST 3001 bez ponawiania prób UID i wyświetlanie uprawnień sesji w teście.",
+                "uk": "Повідомлення про помилку доступу REST 3001 без повторної перевірки UID і показ прав сеансу в тесті.",
+                "zh-cn": "报告 REST 权限错误 3001，停止尝试其他 UID 格式，并在测试中显示会话权限。"
+            },
             "2.7.0-rest.2": {
                 "en": "Check alternate DECT UID formats on HTTP 400 during reads and show diagnostic results.",
                 "de": "Bei HTTP 400 während des Lesens alternative DECT-UID-Schreibweisen prüfen und Diagnoseergebnisse anzeigen.",

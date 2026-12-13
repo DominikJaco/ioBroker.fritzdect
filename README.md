@@ -265,6 +265,11 @@ These devices are split into a device and an unit (the function itself). The dev
 
 - new IKEA lamp commands issue #625
 
+### 2.7.0-rest.3 (local preview)
+
+- Treat FRITZ!OS error 3001 as a permission denial. Skip alternative UID spellings for that request and keep polling other units.
+- Use `node test/rest-live.js http://fritz.box USER --rights` to check session permissions without reading or controlling devices. The overview test also shows these permissions.
+
 ### 2.7.0-rest.2 (local preview)
 
 - On HTTP 400 for a numeric DECT unit, try alternate UID spellings for GET requests. Verify the returned unit before using its path. Never retry a write.
