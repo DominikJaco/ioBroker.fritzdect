@@ -159,6 +159,12 @@ Unter `DECT_<AIN>.timer` stehen nur lesbare Datenpunkte für Thermostate und The
 
 Fehlende Angaben sind `null`. Die nächsten Änderungen stammen aus der Übersicht und können auch ohne Berechtigung für die Konfiguration verfügbar sein. Der Zeitplan einer Gruppe steht gegebenenfalls nur bei der Gruppe. Bei einem Ausfall der gesamten Übersicht bleiben die zuletzt gelesenen Werte stehen. `info.connection` und `present` mitprüfen.
 
+### Temperatur und Betriebsart
+
+`setPointMode` zeigt `temperature`, `on` (MAX), `off` (AUS) oder `unknown`. `setPointCelsius` zeigt nur bei einem numerischen Sollwert eine Temperatur. `tsoll` behält bei MAX und AUS den bisherigen Sollwert für die Rückkehr zur Regelung. `hkrmode` behält 0, 1 und 2 für Regelung, AUS und MAX. `comfortMode`, `reducedMode` und `timer.nextMode` beschreiben die jeweiligen Vorgaben.
+
+`boostEndTimeUnix` und `windowOpenEndTimeUnix` enthalten das gemeldete Ende in Unix-Sekunden. Ohne gültige Endzeit oder bei inaktivem Modus steht dort `null`. Die bisherigen Schalter und Zeitangaben bleiben erhalten. MAX und zeitlich begrenzter Boost lassen sich damit unterscheiden.
+
 ## Geräte über REST abrufen (Diagnose im AHA-Modus)
 
 1. Die Instanz mit den gespeicherten FRITZ!Box-Zugangsdaten starten und die Anmeldung abwarten.

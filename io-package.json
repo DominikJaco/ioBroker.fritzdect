@@ -1,8 +1,21 @@
 {
     "common": {
         "name": "fritzdect",
-        "version": "2.7.0-rest.7",
+        "version": "2.7.0-rest.8",
         "news": {
+            "2.7.0-rest.8": {
+                "en": "Expose thermostat modes independently of the stored target.",
+                "de": "Thermostatmodi getrennt vom gespeicherten Sollwert anzeigen.",
+                "ru": "Режимы термостата отдельно от сохранённой температуры.",
+                "pt": "Modos do termóstato separados da temperatura guardada.",
+                "nl": "Thermostaatstanden los van de opgeslagen doeltemperatuur.",
+                "fr": "Modes du thermostat séparés de la consigne mémorisée.",
+                "it": "Modalità del termostato separate dalla temperatura memorizzata.",
+                "es": "Modos del termostato separados de la temperatura guardada.",
+                "pl": "Tryby termostatu oddzielone od zapamiętanej temperatury.",
+                "uk": "Режими термостата окремо від збереженої температури.",
+                "zh-cn": "温控器模式与已保存的目标温度分开显示。"
+            },
             "2.7.0-rest.7": {
                 "en": "Read thermostat schedules and next changes via REST.",
                 "de": "Thermostat-Wochenpläne und nächste Änderungen über REST lesen.",

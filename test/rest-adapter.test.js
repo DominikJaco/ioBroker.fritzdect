@@ -351,4 +351,69 @@ describe('REST mode in main.js', () => {
         assert.equal(states.get(path + 'weekly').val, null);
         assert.equal(states.get(path + 'enabled').val, null);
     });
+    it('keeps the previous temperature separate from on/off modes and never writes on a poll', async () => {
+        const { adapter, unit, states, requests, change } = await setup();
+        const t = unit.interfaces.thermostatInterface;
+        const val = key => states.get(root + key).val;
+        for (const [mode, hkrmode] of [
+            ['on', 2],
+            ['off', 1],
+        ]) {
+            Object.assign(t, {
+                setPointTemperature: { mode },
+                comfortTemperature: { mode: 'on' },
+                reducedTemperature: { mode: 'off' },
+                nextChange: { changeTime: 1800000000, temperatureChange: { mode } },
+            });
+            await adapter.update();
+            assert.equal(val('setPointMode'), mode);
+            assert.equal(val('hkrmode'), hkrmode);
+            assert.equal(val('setPointCelsius'), null);
+            assert.equal(val('tsoll'), 21);
+            assert.equal(val('timer.nextMode'), mode);
+            assert.equal(val('timer.nextTemperature'), null);
+            assert.equal(val('comfortMode'), 'on');
+            assert.equal(val('reducedMode'), 'off');
+        }
+        assert.ok(requests.every(r => r.method === 'GET'));
+        await change(root + 'hkrmode', 0);
+        assert.equal(val('setPointCelsius'), 21);
+        await change(root + 'setmodeon', true);
+        assert.equal(val('setPointMode'), 'on');
+        await change(root + 'setmodeoff', true);
+        assert.equal(val('setPointMode'), 'off');
+        await change(root + 'tsoll', 20.5);
+        assert.equal(val('setPointCelsius'), 20.5);
+        assert.equal(val('setPointMode'), 'temperature');
+    });
+    it('keeps boost, window, holiday and summer states separate from the set point', async () => {
+        const { adapter, unit, states, change } = await setup();
+        const t = unit.interfaces.thermostatInterface;
+        const val = key => states.get(root + key).val;
+        Object.assign(t, {
+            isHolidayActive: true,
+            isSummertimeActive: true,
+            boost: { enabled: true, endTime: -1 },
+            windowOpenMode: { enabled: true, endTime: 1800000000 },
+        });
+        await adapter.update();
+        assert.equal(val('operationmode'), 'WindowOpen');
+        assert.equal(val('boostEndTimeUnix'), null);
+        assert.equal(val('windowOpenEndTimeUnix'), 1800000000);
+        assert.equal(val('setPointCelsius'), 21);
+        for (const [field, mode] of [
+            ['windowOpenMode', 'Boost'],
+            ['boost', 'Holiday'],
+            ['isHolidayActive', 'Summer'],
+            ['isSummertimeActive', 'Auto'],
+        ]) {
+            Object.assign(t, { [field]: field.startsWith('is') ? false : { enabled: false } });
+            await adapter.update();
+            assert.equal(val('operationmode'), mode);
+        }
+        await change(root + 'boostactive', true);
+        assert.ok(val('boostEndTimeUnix') > Date.now() / 1000);
+        await change(root + 'boostactive', false);
+        assert.equal(val('boostEndTimeUnix'), null);
+    });
 });

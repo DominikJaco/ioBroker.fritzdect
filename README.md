@@ -265,6 +265,10 @@ These devices are split into a device and an unit (the function itself). The dev
 
 - new IKEA lamp commands issue #625
 
+### 2.7.0-rest.8 (local preview)
+
+- Distinguish the set point from MAX, OFF, boost and window mode without changing numeric tsoll or hkrmode semantics (#486, #797, #504).
+
 ### 2.7.0-rest.7 (local preview)
 
 - Expose read-only thermostat schedules and next changes for individual units and groups (#798).
