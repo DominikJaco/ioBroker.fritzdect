@@ -2,8 +2,48 @@
 
 const { createInterface } = require('node:readline/promises');
 const { Writable } = require('node:stream');
+const { parseArgs } = require('node:util');
 const { Fritz } = require('fritzdect-aha-nodejs');
 const { getRestDevices, getRestTemperatures, RestDeviceError } = require('../lib/rest-devices');
+
+// The AHA client skips its POST for an empty username. Keep its challenge handling
+// and block time, but submit the empty username supported by password-only devices.
+function createClient(origin, username, password) {
+    const client = new Fritz(username, password, origin, false);
+    if (username) {
+        return client;
+    }
+    client.send_response = async (_url, _username, response) => {
+        const result = await fetch(new URL('/login_sid.lua?version=2', origin), {
+            method: 'POST',
+            body: new URLSearchParams({ username: '', response }),
+            redirect: 'error',
+            signal: AbortSignal.timeout(10000),
+        });
+        if (!result.ok) {
+            throw new Error('Gateway login request failed');
+        }
+        const sessionID = (await result.text()).match(/<SID>([0-9a-f]{16})<\/SID>/i)?.[1];
+        if (!sessionID || sessionID === '0000000000000000') {
+            throw new Error('Gateway login rejected');
+        }
+        return { sessionID };
+    };
+    return client;
+}
+
+function parseArguments(args) {
+    const { positionals, values } = parseArgs({
+        args,
+        options: { temperatures: { type: 'boolean', default: false } },
+        allowPositionals: true,
+    });
+    if (positionals.length < 1 || positionals.length > 2) {
+        throw new Error('Expected URL and optional username');
+    }
+    const [url, username = ''] = positionals;
+    return { url, username, temperatures: values.temperatures };
+}
 
 async function readPassword() {
     if (!process.stdin.isTTY) {
@@ -20,7 +60,7 @@ async function readPassword() {
         historySize: 0,
     });
     try {
-        process.stderr.write('FRITZ!Box-Passwort (verdeckte Eingabe): ');
+        process.stderr.write('Gerätepasswort (verdeckte Eingabe): ');
         return await reader.question('');
     } finally {
         reader.close();
@@ -49,15 +89,13 @@ function temperatureRows(devices, readings, now = Date.now()) {
         });
 }
 
-async function run(url, username, temperatures) {
-    if (!URL.canParse(url) || !username) {
-        throw new Error('Missing URL or username');
-    }
+async function run(args) {
+    const { url, username, temperatures } = parseArguments(args);
     const target = new URL(url);
     if (!['http:', 'https:'].includes(target.protocol) || target.username || target.password) {
         throw new Error('Invalid URL');
     }
-    const client = new Fritz(username, await readPassword(), target.origin, false);
+    const client = createClient(target.origin, username, await readPassword());
     // fritzdect-aha-nodejs 2.1.12 logs the session ID even with debugging disabled.
     // Silence its stdout in this standalone process only.
     let devices;
@@ -65,7 +103,11 @@ async function run(url, username, temperatures) {
     const log = console.log;
     console.log = () => {};
     try {
-        await client.login_SID();
+        try {
+            await client.login_SID();
+        } catch {
+            throw new RestDeviceError('Anmeldung fehlgeschlagen. Adresse, Anmeldemodus und Kennwort prüfen.');
+        }
         devices = await getRestDevices(target.origin, client.sid);
         if (temperatures) {
             readings = temperatureRows(devices, await getRestTemperatures(target.origin, client.sid));
@@ -96,7 +138,7 @@ async function run(url, username, temperatures) {
 }
 
 if (require.main === module) {
-    run(process.argv[2], process.argv[3], process.argv.includes('--temperatures')).catch(error => {
+    run(process.argv.slice(2)).catch(error => {
         if (error instanceof RestDeviceError) {
             console.error(error.message);
         } else {
@@ -106,4 +148,4 @@ if (require.main === module) {
     });
 }
 
-module.exports = { temperatureRows };
+module.exports = { temperatureRows, parseArguments, createClient };

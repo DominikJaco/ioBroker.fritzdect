@@ -45,6 +45,19 @@ Die Adresse und den Benutzernamen anpassen. Das Passwort erst an der verdeckten 
 Der Test öffnet eine eigene Sitzung, ruft die Geräteliste einmal ab und versucht anschließend die Abmeldung.
 Die Tabelle lässt Gerätenamen und Kennungen weg. Die Zeilennummern gelten nur für diesen Abruf.
 
+### Gateway mit reiner Kennwortanmeldung
+
+Wenn das Gateway nur ein Kennwort abfragt, den Benutzernamen weglassen.
+Beispiel für ein Gateway unter der lokalen Beispieladresse 192.168.1.7:
+
+```bash
+node test/rest-live.js http://192.168.1.7 --temperatures
+```
+
+Der Test sendet genau einen Anmeldeversuch mit leerem Benutzernamen und der berechneten Antwort auf die Anmeldeaufforderung.
+Er ändert weder die Gerätezuordnung noch die Mesh-Einstellungen. Ob das Gateway auch die Sensoren der FRITZ!Box
+liefert, ist anhand der Geräteliste und der Temperaturausgabe zu prüfen.
+
 ### Temperaturmeldungen vergleichen
 
 ```bash
