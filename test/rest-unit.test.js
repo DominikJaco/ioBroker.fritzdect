@@ -48,6 +48,52 @@ describe('DECT REST unit addressing', () => {
         ]);
     });
 
+    it('recognizes 3001 without trying another UID or losing the overview', async () => {
+        const paths = [];
+        const client = new RestClient({ Url: 'http://example.invalid', Password: 'test' }, async (url, options) => {
+            assert.ok(url instanceof URL);
+            assert.equal(options?.method, 'GET');
+            paths.push(url.pathname);
+            if (url.pathname.endsWith('/overview')) return Response.json(overview);
+            if (url.pathname.includes('/configuration/')) {
+                return Response.json(
+                    { errors: [{ code: 3001, message: 'private', field: unit.UID }] },
+                    { status: 400 },
+                );
+            }
+            return Response.json(unit);
+        });
+        client.sid = '0000000000000001';
+        const [row] = await overviewRows(client);
+        assert.equal(row.configUID, '%20:400(3001)');
+        assert.equal(row.unitUID, '%20:OK');
+        assert.equal(row.offset, 'Zugriff verweigert (3001)');
+        assert.equal(row.online, true);
+        assert.deepEqual(paths, [
+            '/api/v0/smarthome/overview',
+            '/api/v0/smarthome/configuration/units/' + encoded,
+            '/api/v0/smarthome/overview/units/' + encoded,
+        ]);
+        assert.doesNotMatch(JSON.stringify(row), /private|01234|0000000000000001/);
+    });
+
+    it('never sends an offset write after configuration permission denial', async () => {
+        const calls = [];
+        const api = async (path, method = 'GET') => {
+            calls.push([method, path]);
+            if (path.startsWith('configuration/')) throw new RestHttpError(400, 3001);
+            return unit;
+        };
+        await assert.rejects(
+            command(api, channel(), 'offsetSet', 2, async () => null),
+            /permission denied.*3001/,
+        );
+        assert.deepEqual(calls, [
+            ['GET', 'overview/units/' + encoded],
+            ['GET', 'configuration/units/' + encoded],
+        ]);
+    });
+
     it('uses the verified configuration path once for PUT and again for readback', async () => {
         const ch = channel(),
             calls = [];

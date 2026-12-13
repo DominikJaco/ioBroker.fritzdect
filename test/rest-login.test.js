@@ -3,7 +3,7 @@
 const assert = require('node:assert/strict');
 const { mock } = require('node:test');
 const { describe, it, afterEach } = require('mocha');
-const { parseArguments, createClient, overviewRows } = require('./rest-live');
+const { parseArguments, createClient, overviewRows, rightsLine } = require('./rest-live');
 
 const origin = 'http://gateway.example';
 
@@ -21,6 +21,17 @@ describe('REST live test login', () => {
         assert.throws(() => parseArguments([origin, '--unknown']));
     });
 
+    it('prints only selected rights and keeps --rights separate from device queries', () => {
+        assert.ok(parseArguments([origin, 'user', '--rights']).rights);
+        assert.equal(parseArguments([origin, '--rights']).username, '');
+        assert.throws(() => parseArguments([origin, '--overview', '--rights']));
+        assert.throws(() => parseArguments([origin, '--temperatures', '--rights']));
+        assert.equal(
+            rightsLine({ HomeAuto: 2, App: 1, NAS: 2, unknown: 'private' }),
+            'Sitzungsrechte – HomeAuto=2 | BoxAdmin=– | App=1',
+        );
+        assert.equal(rightsLine({ BoxAdmin: 2 }), 'Sitzungsrechte – HomeAuto=– | BoxAdmin=2 | App=–');
+    });
     it('checks the new session mapping without control requests or identifiers', async () => {
         assert.ok(parseArguments([origin, '--overview']).overview);
         const unit = {

@@ -76,6 +76,23 @@ describe('REST session', () => {
         assert.equal(calls[4].options.body.get('logout'), '1');
         assert.equal(client.sid, '');
     });
+    it('recognizes permission errors on writes and in error lists without leaking response data', async () => {
+        const errors = [{ code: 123 }, { code: '3001', message: 'private' }];
+        const { client, calls } = setup(
+            challenge,
+            session,
+            Response.json({ errors }, { status: 400 }),
+            Response.json({ errors }),
+        );
+        for (const method of ['PUT', 'GET']) {
+            await assert.rejects(client.api('configuration/units/unit', method), error => {
+                assert.match(safeMessage(error), /permission denied.*3001/);
+                assert.doesNotMatch(safeMessage(error), /private/);
+                return true;
+            });
+        }
+        assert.equal(calls.length, 4);
+    });
     it('honors block time and refuses an invalid SID', async () => {
         const { client, calls } = setup('<BlockTime>120</BlockTime>');
         await assert.rejects(client.api('overview'), /blocked/);

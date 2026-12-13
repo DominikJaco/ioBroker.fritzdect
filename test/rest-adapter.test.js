@@ -172,6 +172,40 @@ describe('REST mode in main.js', () => {
         assert.ok(warnings.includes('REST: control unavailable'));
     });
 
+    it('keeps other units usable and reports a configuration denial once until recovery', async () => {
+        const { adapter, states, overview, unit, f, warnings, change } = await setup();
+        const other = { ...unit, UID: 'x 2', ain: '00001 0000003' };
+        overview.units.push(other);
+        let denied = true;
+        const methods = [];
+        f.mock.mockImplementation(async (url, options) => {
+            methods.push(options.method);
+            if (url.pathname.endsWith('/overview')) return Response.json(overview);
+            const target = url.pathname.endsWith('2') ? other : unit;
+            if (denied && target === unit) return Response.json({ errors: [{ code: 3001 }] }, { status: 400 });
+            return Response.json({
+                UID: target.UID,
+                interfaces: {
+                    thermostatInterface: { temperatureOffset: { sensorMode: 'internal', internalOffset: 2 } },
+                },
+            });
+        });
+        await adapter.update();
+        await adapter.update();
+        assert.equal(warnings.length, 1);
+        assert.match(warnings[0], /3001/);
+        assert.equal(states.get('info.connection').val, true);
+        assert.equal(states.get('DECT_000010000003.offset').val, 2);
+        await change(root + 'offsetSet', -1);
+        assert.ok(methods.every(m => m === 'GET'));
+        denied = false;
+        await adapter.update();
+        assert.equal(states.get(root + 'offset').val, 2);
+        denied = true;
+        await adapter.update();
+        assert.equal(warnings.length, 2);
+    });
+
     it('does not acknowledge errors or fall back to AHA after REST failure', async () => {
         const { f, change, states, warnings, message, replies } = await setup();
         f.mock.mockImplementation(async () => new Response('private', { status: 500 }));

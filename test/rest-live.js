@@ -3,7 +3,7 @@
 const { createInterface } = require('node:readline/promises');
 const { Writable } = require('node:stream');
 const { parseArgs } = require('node:util');
-const { RestClient, RestHttpError, safeMessage } = require('../lib/rest-client');
+const { RestClient, RestHttpError, permissionDenied, safeMessage } = require('../lib/rest-client');
 const { channels, fieldsFor, online, configurationFields } = require('../lib/rest-model');
 const { readUnit } = require('../lib/rest-unit');
 const { Fritz } = require('fritzdect-aha-nodejs');
@@ -38,15 +38,26 @@ function createClient(origin, username, password) {
 function parseArguments(args) {
     const { positionals, values } = parseArgs({
         args,
-        options: { temperatures: { type: 'boolean', default: false }, overview: { type: 'boolean' } },
+        options: {
+            temperatures: { type: 'boolean', default: false },
+            overview: { type: 'boolean' },
+            rights: { type: 'boolean' },
+        },
         allowPositionals: true,
     });
     if (positionals.length < 1 || positionals.length > 2) {
         throw new Error('Expected URL and optional username');
     }
     const [url, username = ''] = positionals;
-    if (values.overview && values.temperatures) throw new Error('Choose a single mode');
-    return { url, username, temperatures: values.temperatures, ...(values.overview ? { overview: true } : {}) };
+    if ([values.overview, values.temperatures, values.rights].filter(Boolean).length > 1)
+        throw new Error('Choose a single mode');
+    return {
+        url,
+        username,
+        temperatures: values.temperatures,
+        ...(values.overview ? { overview: true } : {}),
+        ...(values.rights ? { rights: true } : {}),
+    };
 }
 
 async function readPassword() {
@@ -111,7 +122,7 @@ async function overviewRows(client) {
                 const { unit: config } = await readUnit(get, ch, 'configuration', configUID);
                 offset = configurationFields(config, true).offsetSet?.val ?? '–';
             } catch (error) {
-                offset = safeMessage(error);
+                offset = permissionDenied(error) ? 'Zugriff verweigert (3001)' : safeMessage(error);
             }
             // Compare the configuration lookup with one control preflight, read-only.
             if (!checkedDetail && ch.uid.includes('%20')) {
@@ -140,16 +151,31 @@ async function overviewRows(client) {
     return rows;
 }
 
+// Only print the three relevant access levels, never the session XML or SID.
+const rightsLine = rights => {
+    const levels = ['HomeAuto', 'BoxAdmin', 'App'].map(key => {
+        const access = rights[key];
+        return `${key}=${access === 1 || access === 2 ? access : '–'}`;
+    });
+    return `Sitzungsrechte – ${levels.join(' | ')}`;
+};
+
 async function run(args) {
-    const { url, username, temperatures, overview } = parseArguments(args);
+    const { url, username, temperatures, overview, rights } = parseArguments(args);
     const target = new URL(url);
     if (!['http:', 'https:'].includes(target.protocol) || target.username || target.password) {
         throw new Error('Invalid URL');
     }
-    if (overview) {
+    if (overview || rights) {
         const rest = new RestClient({ Url: target.origin, Username: username, Password: await readPassword() });
         try {
+            await rest.login();
+            if (rights) {
+                console.log(rightsLine(rest.rights));
+                return;
+            }
             const rows = await overviewRows(rest);
+            console.log(rightsLine(rest.rights));
             console.log(`REST – ${rows.length} Einheiten, ${rows.filter(row => row.online).length} verbunden`);
             console.table(rows);
         } catch (error) {
@@ -213,4 +239,4 @@ if (require.main === module) {
     });
 }
 
-module.exports = { temperatureRows, parseArguments, createClient, overviewRows };
+module.exports = { temperatureRows, parseArguments, createClient, overviewRows, rightsLine };
