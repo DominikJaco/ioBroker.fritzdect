@@ -7,7 +7,11 @@ const proxyquire = require('proxyquire').noCallThru();
 const { items } = require('../admin/jsonConfig.json');
 
 const createAdapter = proxyquire('../main', {
-    '@iobroker/adapter-core': { Adapter: class { on() {} } },
+    '@iobroker/adapter-core': {
+        Adapter: class {
+            on() {}
+        },
+    },
 });
 
 function fixture() {
@@ -36,7 +40,9 @@ describe('REST admin button', () => {
         assert.ok(options);
         assert.equal(url.origin, adapter.settings.Url);
         assert.equal(new Headers(options.headers).get('Authorization'), 'AVM-SID 0123456789abcdef');
-        assert.deepEqual(replies, [[msg.from, msg.command, { result: JSON.stringify(devices, null, 2) }, msg.callback]]);
+        assert.deepEqual(replies, [
+            [msg.from, msg.command, { result: JSON.stringify(devices, null, 2) }, msg.callback],
+        ]);
     });
 
     it('makes no request without a callback or without an active client', async () => {
@@ -46,7 +52,9 @@ describe('REST admin button', () => {
         adapter.fritz = null;
         await adapter.onMessage(msg);
         assert.equal(request.mock.callCount(), 0);
-        assert.deepEqual(replies, [[msg.from, msg.command, { error: 'REST: no active FRITZ!Box session' }, msg.callback]]);
+        assert.deepEqual(replies, [
+            [msg.from, msg.command, { error: 'REST: no active FRITZ!Box session' }, msg.callback],
+        ]);
     });
 
     it('does not forward exception details, retry login or break the existing AHA command', async () => {

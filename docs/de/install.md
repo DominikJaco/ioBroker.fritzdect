@@ -33,6 +33,18 @@ Die Ausgabe enthält die von der Box gelieferten Felder `UID`, `ain`, `name`, `p
 Der Adapter übernimmt `lastConnectionTime` unverändert. Ein fehlender Wert oder `0` liefert keinen verwertbaren Zeitpunkt.
 Ob der Wert bei jeder Temperaturmeldung aktualisiert wird, muss am Gerät geprüft werden.
 
+### Direkter Test ohne laufenden ioBroker
+
+Im ausgecheckten Projekt mit Node.js ab Version 22 und installierten Abhängigkeiten:
+
+```bash
+node test/rest-live.js http://fritz.box BENUTZERNAME
+```
+
+Die Adresse und den Benutzernamen anpassen. Das Passwort erst an der verdeckten Eingabe eingeben.
+Der Test öffnet eine eigene Sitzung, ruft die Geräteliste einmal ab und versucht anschließend die Abmeldung.
+Die Tabelle lässt Gerätenamen und Kennungen weg. Die Zeilennummern gelten nur für diesen Abruf.
+
 ## Adapter Start
 
 mit dem Start des Adapters wird folgendes getan:

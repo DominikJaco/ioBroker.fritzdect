@@ -26,7 +26,9 @@ describe('REST device diagnostics', () => {
             assert.equal(headers.get('Accept'), 'application/json');
             assert.equal(options.redirect, 'error');
             assert.ok(options.signal instanceof AbortSignal);
-            return Response.json([{ ...device, pushMail: { recipient: 'private@example.org' }, radioBaseSerial: 'xyz' }]);
+            return Response.json([
+                { ...device, pushMail: { recipient: 'private@example.org' }, radioBaseSerial: 'xyz' },
+            ]);
         });
         assert.deepEqual(result, [device]);
     });
@@ -52,13 +54,22 @@ describe('REST device diagnostics', () => {
 
     it('rejects HTTP errors, login pages, and malformed device lists', async () => {
         for (const status of [401, 403, 404, 500]) {
-            await assert.rejects(getRestDevices(baseUrl, sid, async () => new Response('private', { status })), {
-                message: `REST: HTTP ${status}`,
-            });
+            await assert.rejects(
+                getRestDevices(baseUrl, sid, async () => new Response('private', { status })),
+                {
+                    message: `REST: HTTP ${status}`,
+                },
+            );
         }
-        await assert.rejects(getRestDevices(baseUrl, sid, async () => new Response('<html>')), SyntaxError);
+        await assert.rejects(
+            getRestDevices(baseUrl, sid, async () => new Response('<html>')),
+            SyntaxError,
+        );
         for (const invalid of [{}, [null], [{ UID: '' }], [{ error: 'Login required' }]]) {
-            await assert.rejects(getRestDevices(baseUrl, sid, async () => Response.json(invalid)), /invalid device list/);
+            await assert.rejects(
+                getRestDevices(baseUrl, sid, async () => Response.json(invalid)),
+                /invalid device list/,
+            );
         }
     });
 });
