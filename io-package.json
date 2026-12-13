@@ -196,6 +196,7 @@
         "fritz_password"
     ],
     "native": {
+        "fritz_rest": false,
         "fritz_ip": "http://192.168.x.x",
         "fritz_user": "admin",
         "fritz_pw": "",

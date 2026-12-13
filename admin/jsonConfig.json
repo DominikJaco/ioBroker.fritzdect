@@ -75,6 +75,17 @@
 			"lg": 4,
 			"xl": 4
 		},
+		"fritz_rest": {
+			"type": "checkbox",
+			"label": "Use Smart Home REST API (preview)",
+			"newLine": true,
+			"default": false,
+			"xs": 12,
+			"sm": 12,
+			"md": 12,
+			"lg": 12,
+			"xl": 12
+		},
 		"_thermostat": {
 			"newLine": true,
 			"type": "header",

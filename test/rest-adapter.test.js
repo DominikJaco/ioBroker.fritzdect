@@ -1,0 +1,177 @@
+'use strict';
+const assert = require('node:assert/strict');
+const { mock } = require('node:test');
+const { describe, it, afterEach } = require('mocha');
+const proxyquire = require('proxyquire').noCallThru();
+const { native } = require('../io-package.json');
+const { items } = require('../admin/jsonConfig.json');
+const createAdapter = proxyquire('../main', {
+    '@iobroker/adapter-core': {
+        Adapter: class {
+            on() {}
+        },
+    },
+});
+
+const setup = async (config = {}) => {
+    const adapter = createAdapter();
+    const states = new Map();
+    const objects = new Map();
+    const requests = [];
+    const replies = [];
+    const warnings = [];
+    const unit = {
+        UID: 'x 1',
+        ain: '00001 0000002',
+        name: 'Radiator',
+        isConnected: true,
+        deviceUid: 'd',
+        interfaces: {
+            thermostatInterface: { state: 'valid', setPointTemperature: { mode: 'temperature', celsius: 21 } },
+            temperatureInterface: { state: 'valid', celsius: 18 },
+        },
+    };
+    const overview = {
+        units: [unit],
+        devices: [{ UID: 'd', name: 'Test', isConnected: true, pushMail: { recipient: 'private' } }],
+        templates: [{ UID: 'template x', ain: 'tmp 1', name: 'test' }],
+        triggers: [{ UID: 'tr1', ain: 'trg 1', enabled: true }],
+    };
+    const offset = { sensorMode: 'internal', internalOffset: 1 };
+    const f = mock.method(globalThis, 'fetch', async (url, options) => {
+        const { method, body } = options;
+        assert.equal(url.origin, 'http://instance.invalid');
+        const path = decodeURIComponent(url.pathname);
+        if (path === '/login_sid.lua') {
+            if (method === 'GET') return new Response('<Challenge>2$5$0102$5$0304</Challenge>');
+            assert.equal(body.get('username'), '');
+            return new Response('<SID>abcdef0123456789</SID>');
+        }
+        assert.equal(options.headers.Authorization, 'AVM-SID abcdef0123456789');
+        const payload = body ? JSON.parse(body) : undefined;
+        requests.push({ path, method, payload });
+        if (path === '/api/v0/smarthome/overview') return Response.json(overview);
+        if (path === '/api/v0/smarthome/overview/devices') return Response.json(overview.devices);
+        if (path === '/api/v0/smarthome/configuration/units/x 1') {
+            if (method === 'PUT') {
+                Object.assign(offset, payload.interfaces.thermostatInterface.temperatureOffset);
+                return new Response(null, { status: 204 });
+            }
+            return Response.json({ UID: 'x 1', interfaces: { thermostatInterface: { temperatureOffset: offset } } });
+        }
+        if (method === 'PUT' || method === 'POST') return new Response(null, { status: 204 });
+        if (path === '/api/v0/smarthome/overview/units/x 1') return Response.json(unit);
+        throw new Error('unexpected path');
+    });
+    Object.assign(adapter, {
+        namespace: 'fritzdect.1',
+        config: {
+            ...native,
+            fritz_rest: true,
+            fritz_ip: 'http://instance.invalid',
+            fritz_password: 'test',
+            fritz_user: '',
+            fritz_interval: 0,
+            ...config,
+        },
+        log: { info() {}, debug() {}, warn: msg => warnings.push(msg), error: msg => warnings.push(msg) },
+        getForeignObjectAsync: async () => ({ common: {} }),
+        setObjectNotExistsAsync: async (id, obj) => {
+            if (!objects.has(id)) objects.set(id, obj);
+        },
+        setStateAsync: async (id, state) => states.set(id, state),
+        setStateChangedAsync: async (id, state) => states.set(id, state),
+        getStateAsync: async id => states.get(id),
+        subscribeStates: pattern => assert.equal(pattern, '*'),
+        setInterval: (callback, ms) => ({ callback, ms }),
+        clearInterval() {},
+        sendTo: (from, cmd, reply) => replies.push(reply),
+        createFritzClient: () => assert.fail('unexpected AHA client'),
+    });
+    await adapter.onReady();
+    const change = (name, val, ack = false) => adapter.onStateChange('fritzdect.1.' + name, { val, ack });
+    const message = command =>
+        adapter.onMessage({ from: 'admin', command, callback: {}, message: { url: 'https://other.invalid' } });
+    return { f, adapter, requests, replies, warnings, objects, states, unit, overview, change, message, offset };
+};
+const root = 'DECT_000010000002.';
+describe('REST mode in main.js', () => {
+    afterEach(() => mock.restoreAll());
+    it('is opt-in and keeps the instance paths and configured polling behavior', async () => {
+        assert.equal(native.fritz_rest, false);
+        assert.equal(items.fritz_rest.default, false);
+        const { adapter, states, objects, requests, message, replies, change, warnings } = await setup();
+        assert.deepEqual(warnings, []);
+        assert.equal(adapter.polling, undefined);
+        assert.equal(states.get(root + 'tsoll').val, 21);
+        assert.equal(states.get(root + 'lastInfoTime').val, null);
+        assert.ok(objects.get(root + 'offsetSet').common.write);
+        assert.equal(objects.get(root + 'offset').common.write, false);
+        assert.equal(states.get('info.connection').val, true);
+        await change(root + 'tsoll', 20, true);
+        await change(root + 'offset', 3);
+        await adapter.onStateChange('fritzdect.0.' + root + 'tsoll', { val: 20, ack: false });
+        assert.equal(requests.length, 2);
+        await message('update');
+        assert.equal(requests.length, 4);
+        await message('restDevices');
+        assert.deepEqual(replies[0], { result: true });
+        assert.ok(!replies[1].result.includes('private'));
+        await adapter.onUnload(() => {});
+        assert.equal(states.get('info.connection').val, false);
+    });
+    it('acknowledges confirmed offsets, serializes writes and routes templates and routines', async () => {
+        const { change, offset, states, requests, warnings } = await setup();
+        await change(root + 'offsetSet', -1.5);
+        assert.equal(offset.internalOffset, -1.5);
+        assert.deepEqual(states.get(root + 'offset'), { val: -1.5, ack: true });
+        await Promise.all([change(root + 'tsoll', 18), change(root + 'tsoll', 19)]);
+        assert.deepEqual(states.get(root + 'tsoll'), { val: 19, ack: true });
+        await change('template_tmp1.toggle', true);
+        await change('routine_trg1.active', false);
+        assert.deepEqual(warnings, []);
+        assert.equal(states.get('template.lasttemplate').val, 'tmp1');
+        assert.deepEqual(
+            requests.filter(x => x.method !== 'GET').map(x => [x.method, x.path]),
+            [
+                ['PUT', '/api/v0/smarthome/configuration/units/x 1'],
+                ['PUT', '/api/v0/smarthome/overview/units/x 1'],
+                ['PUT', '/api/v0/smarthome/overview/units/x 1'],
+                ['POST', '/api/v0/smarthome/overview/templates/template x'],
+                ['PUT', '/api/v0/smarthome/overview/triggers/tr1'],
+            ],
+        );
+    });
+    it('keeps stale values out, avoids duplicate polls and refuses writes to removed devices', async () => {
+        const { adapter, requests, change, states, unit, overview, objects } = await setup({
+            fritz_interval: 60,
+            fritz_exclude_templates: true,
+            fritz_exclude_routines: true,
+            fritz_writeonhyst: true,
+        });
+        assert.equal(adapter.polling.ms, 60000);
+        assert.equal(objects.has('routine_trg1.active'), false);
+        assert.equal(objects.has('template_tmp1.toggle'), false);
+        unit.isConnected = false;
+        unit.interfaces.temperatureInterface.celsius = 50;
+        await Promise.all([adapter.update(), adapter.update()]);
+        assert.equal(requests.length, 3);
+        assert.equal(states.get(root + 'present').val, false);
+        assert.equal(states.get(root + 'celsius').val, 18);
+        await change(root + 'tsoll', 22);
+        overview.units = [];
+        await adapter.update();
+        await change(root + 'tsoll', 21);
+        assert.ok(requests.every(r => r.method === 'GET'));
+    });
+    it('does not acknowledge errors or fall back to AHA after REST failure', async () => {
+        const { f, change, states, warnings, message, replies } = await setup();
+        f.mock.mockImplementation(async () => new Response('private', { status: 500 }));
+        await change(root + 'tsoll', 26);
+        assert.equal(states.get(root + 'tsoll').val, 21);
+        await message('update');
+        assert.equal(states.get('info.connection').val, false);
+        assert.equal(replies[0].result, false);
+        assert.deepEqual(warnings, ['REST: HTTP 500', 'REST: HTTP 500']);
+    });
+});

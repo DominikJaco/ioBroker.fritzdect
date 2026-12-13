@@ -23,6 +23,7 @@ let Fritz;
 })().catch((err) => console.error(err));
 */
 const parser = require('./lib/xml2json.js');
+const { createRestAdapter } = require('./lib/rest-adapter');
 const { getRestDevices, RestDeviceError } = require('./lib/rest-devices.js');
 
 /* errorcodes hkr
@@ -190,6 +191,12 @@ class Fritzdect extends utils.Adapter {
                 throw `ioBroker system configuration not found.`;
             }
 
+            if (this.config.fritz_rest === true) {
+                this.rest = createRestAdapter(this);
+                await this.rest.start();
+                return;
+            }
+
             // jsonUI should transfer PW decrypted
             if (this.settings.Username !== '' && this.settings.Password !== '') {
                 this.getForeignObject('system.config', async err => {
@@ -334,6 +341,7 @@ class Fritzdect extends utils.Adapter {
                 this.clearTimeout(this.updateTimer);
                 this.updateTimer = undefined;
             }
+            await this.rest?.stop();
             // await this.fritz.logout_SID().catch((e) => this.errorHandlerApi(e));
             this.log.info('cleaned everything up...');
             callback();
@@ -367,6 +375,9 @@ class Fritzdect extends utils.Adapter {
      * @param {ioBroker.State | null | undefined} state - state
      */
     async onStateChange(id, state) {
+        if (this.config?.fritz_rest === true) {
+            return this.rest?.change(id, state);
+        }
         if (state) {
             // The state was changed
             this.log.debug(`onStateChange => state ${id} changed: ${state.val} (ack = ${state.ack})`);
@@ -1041,6 +1052,12 @@ class Fritzdect extends utils.Adapter {
     //  * @param {ioBroker.Message} obj
     //  */
     async onMessage(obj) {
+        if (this.config?.fritz_rest === true) {
+            if (!this.rest && obj?.callback) {
+                this.sendTo(obj.from, obj.command, { error: 'REST: instance not ready' }, obj.callback);
+            }
+            return this.rest?.message(obj);
+        }
         // Diagnostics use the running instance only. Never accept a URL or SID from a message.
         if (obj?.command === 'restDevices') {
             if (!obj.callback) {
@@ -1452,6 +1469,9 @@ class Fritzdect extends utils.Adapter {
     }
 
     async update() {
+        if (this.config?.fritz_rest === true) {
+            return this.rest?.update();
+        }
         if (!this.updatePromise) {
             const timeoutMs = this.getUpdateTimeoutMs();
             const updateRun = this._update();
