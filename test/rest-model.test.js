@@ -319,4 +319,24 @@ describe('REST controls', () => {
             assert.equal(fieldsFor(ch, {}, null).energy.val, undefined);
         }
     });
+    it('weights saturation and skips ambiguous or missing presets', () => {
+        const { nearestColor } = require('../lib/rest-palette');
+        const preset = (presetId, hueFromPalette, saturationFromPalette) => ({
+            presetId,
+            hueFromPalette,
+            saturationFromPalette,
+        });
+        const palette = [
+            preset(3, 350, 0),
+            preset(4, 1, 100),
+            preset(2, 90, 0),
+            preset(1, 1, 0),
+            preset(1, 5, 0),
+            null,
+        ];
+        assert.equal(nearestColor('{"hue":1,"saturation":0}', palette).presetId, 2);
+        assert.equal(nearestColor('{"hue":1,"saturation":85}', palette).presetId, 4);
+        assert.throws(() => nearestColor('{"hue":1,"saturation":10}', [preset(-1, 5, 5)]));
+        assert.throws(() => nearestColor('{"hue":1,"saturation":256}', palette));
+    });
 });

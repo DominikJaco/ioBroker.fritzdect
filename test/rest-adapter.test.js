@@ -503,4 +503,35 @@ describe('REST mode in main.js', () => {
         controls('routine_trg1', [], ['active']);
         assert.ok(requests.every(r => r.method === 'GET'));
     });
+    it('sends the closest color only on the opt-in path and keeps free color controls unchanged', async () => {
+        const { adapter, overview, unit, states, objects, requests, change } = await setup();
+        const palette = [
+            { hueFromPalette: 1, saturationFromPalette: 255, presetId: 0 },
+            { hueFromPalette: 300, saturationFromPalette: 255, presetId: 4 },
+        ];
+        Object.assign(overview, { globals: { avmPresets: { hsColorPalette: palette } } });
+        const color = { state: 'valid', supportedColorModes: ['hueSaturation'], hsColor: { hue: 30, saturation: 255 } };
+        Object.assign(unit.interfaces, { colorControlInterface: color });
+        await adapter.update();
+        assert.equal(objects.get(root + 'nearestColor').common.write, true);
+        const target = JSON.stringify({ hue: 359, saturation: 255 });
+        await change(root + 'nearestColor', target);
+        assert.deepEqual(JSON.parse(states.get(root + 'nearestColor').val), { presetId: 0, hue: 1, saturation: 255 });
+        await change(root + 'hue', 359);
+        await change(root + 'nearestColor', 'not JSON');
+        await change(root + 'nearestColor', '{"hue":360,"saturation":255}');
+        color.supportedColorModes = ['temperature'];
+        await change(root + 'nearestColor', target);
+        color.supportedColorModes = ['hueSaturation'];
+        palette.length = 0;
+        await adapter.update();
+        await change(root + 'nearestColor', target);
+        assert.deepEqual(
+            requests.filter(r => r.method === 'PUT').map(r => r.payload.interfaces),
+            [
+                { colorControlInterface: { activeHsColorPreset: { presetId: 0 } } },
+                { colorControlInterface: { hsColor: { hue: 359, saturation: 255 } } },
+            ],
+        );
+    });
 });

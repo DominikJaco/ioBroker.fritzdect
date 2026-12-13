@@ -256,7 +256,6 @@ These devices are split into a device and an unit (the function itself). The dev
 
 ## TODO:
 
-- map of data input from user to valid predefined colors (nearest match)
 - blind alert state -> decode bit array
 
 ## Changelog
@@ -264,6 +263,10 @@ These devices are split into a device and an unit (the function itself). The dev
 ### **WORK IN PROGRESS**
 
 - new IKEA lamp commands issue #625
+
+### 2.7.0-rest.11 (local preview)
+
+- Add an opt-in REST `nearestColor` JSON command and read-only `colorPalette`. Existing hue, saturation and free-color commands keep their behavior.
 
 ### 2.7.0-rest.10 (local preview)
 

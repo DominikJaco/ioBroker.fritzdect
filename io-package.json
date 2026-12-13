@@ -1,8 +1,21 @@
 {
     "common": {
         "name": "fritzdect",
-        "version": "2.7.0-rest.10",
+        "version": "2.7.0-rest.11",
         "news": {
+            "2.7.0-rest.11": {
+                "en": "Add an optional nearest palette color command for REST lamps.",
+                "de": "Zusätzlicher REST-Befehl für die nächste Palettenfarbe.",
+                "ru": "Новая команда выбора ближайшего цвета палитры.",
+                "pt": "Comando para a cor mais próxima da paleta.",
+                "nl": "Extra opdracht voor de dichtstbijzijnde paletkleur.",
+                "fr": "Commande pour la couleur la plus proche de la palette.",
+                "it": "Comando per il colore più vicino nella tavolozza.",
+                "es": "Comando para el color más próximo de la paleta.",
+                "pl": "Polecenie wyboru najbliższego koloru z palety.",
+                "uk": "Команда вибору найближчого кольору палітри.",
+                "zh-cn": "新增最接近调色板颜色的命令。"
+            },
             "2.7.0-rest.10": {
                 "en": "Check AHA compatibility and separate blind movement from operating mode.",
                 "de": "AHA-Kompatibilität prüfen und Rollladenbewegung getrennt von der Betriebsart anzeigen.",

@@ -176,6 +176,12 @@ Fehlende Angaben sind `null`. Die nächsten Änderungen stammen aus der Übersic
 
 Der [Kompatibilitätsbericht](rest-kompatibilitaet.md) beschreibt den Abgleich zweier Instanzen und die Unterschiede nach Gerätetyp. Bei Rollläden zeigt `blindAction` die letzte Bewegung. Ein vorhandener AHA-Datenpunkt `mode` behält seine bisherige Bedeutung.
 
+### Nächste Palettenfarbe
+
+Bei Farblampen mit gemeldeter Farbfunktion und gültiger Palette kann `nearestColor` einen JSON-Text wie `{"hue":359,"saturation":200}` empfangen. Farbton und Sättigung sind ganze Zahlen von 0 bis 359 bzw. 0 bis 255. Der Adapter sucht den nächsten Punkt auf dem Farbkreis mit der Sättigung als Radius. Bei Gleichstand gewinnt die kleinere `presetId`.
+
+Die Bestätigung enthält die ausgewählte `presetId` sowie `hue` und `saturation` als JSON. `colorPalette` zeigt die verfügbaren Einträge der Zentrale. Die Unterstützung einzelner Farben hängt von der Lampe ab. Der Adapter sendet nur die ausgewählte Voreinstellung. Bei fehlender Palette, ungültigen Werten oder gesperrtem Gerät sendet er keinen Farbbefehl. Die bisherigen Farb-Datenpunkte bleiben unabhängig.
+
 ## Geräte über REST abrufen (Diagnose im AHA-Modus)
 
 1. Die Instanz mit den gespeicherten FRITZ!Box-Zugangsdaten starten und die Anmeldung abwarten.

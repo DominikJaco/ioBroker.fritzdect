@@ -1,6 +1,6 @@
 {
   "name": "iobroker.fritzdect",
-  "version": "2.7.0-rest.10",
+  "version": "2.7.0-rest.11",
   "description": "ioBroker fritzbox DECT Adapter",
   "author": {
     "name": "foxthefox",
