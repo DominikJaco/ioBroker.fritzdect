@@ -1,3 +1,13 @@
+# NOT WORKING 
+# DO NOT USE 
+# under construction
+# umbau auf rest-api
+
+
+
+
+
+
 ![Logo](admin/fritzdect_logo.png)
 
 # ioBroker.fritzdect
