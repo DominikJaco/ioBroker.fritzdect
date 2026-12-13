@@ -40,6 +40,17 @@ Thermostaten die Konfiguration. Er sendet keine Gerätebefehle und meldet sich a
 Die Tabelle enthält weder Namen noch AINs. Ein fehlender Offset kann auf einen externen Fühler,
 fehlende Berechtigungen oder fehlende Unterstützung hinweisen.
 
+Ab Version `2.7.0-rest.2` zeigt `configUID` den Leseversuch für die Thermostatkonfiguration.
+Bei einem verbundenen Thermostat mit Leerzeichen in der UID prüft `unitUID` zusätzlich den Einzelabruf
+der Einheit. Damit lässt sich erkennen, ob beide Pfade betroffen sind. Der Test sendet keine Schaltbefehle.
+
+Bei HTTP 400 prüft der Adapter für numerische DECT-Kennungen mit Leerzeichen weitere Schreibweisen.
+Beispielsweise bedeutet `%20:400 → kompakt:OK`, dass nur der zweite Abruf ohne Leerzeichen erfolgreich war.
+Eine Zahl in Klammern ist der Fehlercode der Zentrale. Der Adapter akzeptiert nur Antworten mit der
+ursprünglichen UID und prüft die AIN, sofern sie mitgeliefert wird. Er merkt sich eine erfolgreiche
+Schreibweise pro Einheit und Pfad für die laufende Instanz. Schreibbefehle werden nur einmal über
+den zuvor geprüften Pfad gesendet.
+
 ### Pro Instanz aktivieren und zurückwechseln
 
 1. In den Instanzeinstellungen die gewünschte Zentrale und die Zugangsdaten eintragen.

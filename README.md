@@ -265,6 +265,11 @@ These devices are split into a device and an unit (the function itself). The dev
 
 - new IKEA lamp commands issue #625
 
+### 2.7.0-rest.2 (local preview)
+
+- On HTTP 400 for a numeric DECT unit, try alternate UID spellings for GET requests. Verify the returned unit before using its path. Never retry a write.
+- The read-only `--overview` check reports the lookup results for thermostat configuration and one individual unit without printing identifiers.
+
 ### 2.7.0-rest.1 (local preview)
 
 - Enable **Use Smart Home REST API (preview)** per instance for discovery, polling, controls and diagnostics. AHA remains the default. No automatic fallback or change of host occurs.

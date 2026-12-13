@@ -1,8 +1,21 @@
 {
     "common": {
         "name": "fritzdect",
-        "version": "2.7.0-rest.1",
+        "version": "2.7.0-rest.2",
         "news": {
+            "2.7.0-rest.2": {
+                "en": "Check alternate DECT UID formats on HTTP 400 during reads and show diagnostic results.",
+                "de": "Bei HTTP 400 während des Lesens alternative DECT-UID-Schreibweisen prüfen und Diagnoseergebnisse anzeigen.",
+                "ru": "Проверка вариантов записи DECT UID при ошибке HTTP 400 во время чтения и вывод диагностики.",
+                "pt": "Testar formatos alternativos de UID DECT em leituras com erro HTTP 400 e mostrar o diagnóstico.",
+                "nl": "Alternatieve DECT-UID-formaten controleren bij HTTP 400 tijdens het lezen en de diagnose tonen.",
+                "fr": "Tester les autres formats d’UID DECT en cas d’erreur HTTP 400 en lecture et afficher le diagnostic.",
+                "it": "Verifica dei formati UID DECT alternativi in caso di errore HTTP 400 in lettura e visualizzazione della diagnostica.",
+                "es": "Comprobar otros formatos de UID DECT al recibir HTTP 400 en la lectura y mostrar el diagnóstico.",
+                "pl": "Sprawdzanie innych formatów UID DECT po błędzie HTTP 400 podczas odczytu i wyświetlanie diagnostyki.",
+                "uk": "Перевірка інших форматів DECT UID у разі помилки HTTP 400 під час читання та показ діагностики.",
+                "zh-cn": "读取时如遇 HTTP 400，尝试其他 DECT UID 格式并显示诊断结果。"
+            },
             "2.7.0-rest.1": {
                 "en": "Optional REST mode for polling, controls and thermostat offsets. AHA remains the default.",
                 "de": "Optionaler REST-Modus für Abfragen, Steuerung und Thermostat-Offsets. AHA bleibt Standard.",
