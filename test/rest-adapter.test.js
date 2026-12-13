@@ -164,6 +164,14 @@ describe('REST mode in main.js', () => {
         await change(root + 'tsoll', 21);
         assert.ok(requests.every(r => r.method === 'GET'));
     });
+    it('does not reroute a queued command when a poll discovers a different UID', async () => {
+        const { unit, adapter, change, requests, warnings } = await setup();
+        unit.UID = 'replacement';
+        await Promise.all([adapter.update(), change(root + 'tsoll', 20)]);
+        assert.ok(requests.every(req => req.method === 'GET'));
+        assert.ok(warnings.includes('REST: control unavailable'));
+    });
+
     it('does not acknowledge errors or fall back to AHA after REST failure', async () => {
         const { f, change, states, warnings, message, replies } = await setup();
         f.mock.mockImplementation(async () => new Response('private', { status: 500 }));

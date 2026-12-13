@@ -52,6 +52,32 @@ describe('REST states', () => {
         assert.equal(fieldsFor(ch, {}, null).tsoll.val, undefined);
         assert.equal(fieldsFor(ch, {}, null).present.val, false);
     });
+    it('uses the group unit for control, respects its temperature range and keeps indefinite end times unknown', async () => {
+        const unit = thermostat();
+        Object.assign(unit, { isGroupUnit: true });
+        Object.assign(unit.interfaces.thermostatInterface, {
+            boost: { enabled: true, endTime: -1 },
+            temperatureRangeLock: { isTemperatureLock: true, minimum: { celsius: 10 }, maximum: { celsius: 25 } },
+        });
+        const ch = [
+            ...channels(
+                { devices: [], units: [unit], groups: [{ unitUid: unit.UID, memberUnitUids: ['other'] }] },
+                {},
+            ).values(),
+        ][0];
+        const fields = fieldsFor(ch, {}, null);
+        assert.equal(fields.memberUnitUids.val, '["other"]');
+        assert.equal(fields.boostactiveendtime.val, null);
+        const api = async (path, method) => {
+            assert.equal(method, undefined);
+            return unit;
+        };
+        await assert.rejects(
+            command(api, ch, 'tsoll', 26, async () => null),
+            /temperature lock/,
+        );
+    });
+
     it('rejects ambiguous targets and honors exclusions', () => {
         const item = thermostat();
         assert.throws(() => channels({ devices: [], units: [item, { ...item, UID: 'other' }] }, {}), /ambiguous/);
