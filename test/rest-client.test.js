@@ -1,0 +1,70 @@
+'use strict';
+const assert = require('node:assert/strict');
+const { pbkdf2Sync } = require('node:crypto');
+const { describe, it } = require('mocha');
+const { RestClient, safeMessage } = require('../lib/rest-client');
+
+const challenge = '<Challenge>2$10$0102$20$0304</Challenge>';
+const session = '<SID>ABCDEF0123456789</SID><Rights><Name>Smarthome</Name><Access>2</Access></Rights>';
+function setup(...results) {
+    const calls = [];
+    const request = async (url, options) => {
+        calls.push({ url, options });
+        const result = results.shift();
+        assert.ok(result !== undefined, 'unexpected request');
+        return result instanceof Response ? result : new Response(result);
+    };
+    return { client: new RestClient({ Url: 'https://gateway.invalid:8443', Password: 'testä' }, request), calls };
+}
+describe('REST session', () => {
+    it('authenticates with a blank username and renews once on read', async () => {
+        const { client, calls } = setup(
+            challenge,
+            session,
+            new Response(null, { status: 401 }),
+            challenge,
+            session,
+            '{"units":[]}',
+        );
+        assert.deepEqual(await client.api('overview'), { units: [] });
+        const hash = pbkdf2Sync('testä', Buffer.from([1, 2]), 10, 32, 'sha256');
+        const expected = pbkdf2Sync(hash, Buffer.from([3, 4]), 20, 32, 'sha256').toString('hex');
+        assert.equal(calls[1].options.body.get('response'), '0304$' + expected);
+        assert.equal(calls[1].options.body.get('username'), '');
+        assert.equal(calls[2].options.headers.Authorization, 'AVM-SID ABCDEF0123456789');
+        assert.equal(calls[2].url.pathname, '/api/v0/smarthome/overview');
+        assert.deepEqual(client.rights, { Smarthome: 2 });
+        assert.ok(
+            calls.every(
+                ({ url, options }) => url.origin === 'https://gateway.invalid:8443' && options.redirect === 'error',
+            ),
+        );
+        client.stop();
+        assert.ok(calls[5].options.signal.aborted);
+        await assert.rejects(client.api('overview'));
+        assert.equal(calls.length, 6);
+    });
+    it('does not retry a write, expose error bodies or accept error lists', async () => {
+        const { client, calls } = setup(
+            challenge,
+            session,
+            new Response('secret', { status: 403 }),
+            challenge,
+            session,
+            '{"errors":[{"message":"secret"}]}',
+            '',
+        );
+        await assert.rejects(client.api('overview/units/x', 'PUT', {}), /403/);
+        assert.equal(calls.length, 3);
+        await assert.rejects(client.api('overview/units/x', 'PUT', {}), /request rejected/);
+        assert.equal(safeMessage(new Error('secret')), 'REST request failed');
+        await client.api('overview/units/x', 'PUT', {});
+    });
+    it('honors block time and refuses an invalid SID', async () => {
+        const { client, calls } = setup('<BlockTime>120</BlockTime>');
+        await assert.rejects(client.api('overview'), /blocked/);
+        await assert.rejects(client.api('overview'), /blocked/);
+        assert.equal(calls.length, 1);
+        await assert.rejects(setup(challenge, '<SID>0000000000000000</SID>').client.api('overview'), /rejected/);
+    });
+});
