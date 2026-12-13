@@ -1,8 +1,21 @@
 {
     "common": {
         "name": "fritzdect",
-        "version": "2.7.0-rest.3",
+        "version": "2.7.0-rest.4",
         "news": {
+            "2.7.0-rest.4": {
+                "en": "Add an interactive offset test for one thermostat with restoration and weekly schedule checks.",
+                "de": "Interaktiver Offset-Test für ein Thermostat mit Rücksetzung und Vergleich des Wochenplans.",
+                "ru": "Интерактивная проверка смещения одного термостата с восстановлением значения и сравнением недельного расписания.",
+                "pt": "Teste interativo de ajuste de temperatura de um termóstato com reposição e verificação do programa semanal.",
+                "nl": "Interactieve offsettest voor één thermostaat met herstel en controle van het weekprogramma.",
+                "fr": "Test interactif du décalage d’un thermostat avec rétablissement de la valeur et comparaison du programme hebdomadaire.",
+                "it": "Test interattivo della correzione di un termostato con ripristino e verifica del programma settimanale.",
+                "es": "Prueba interactiva de la compensación de un termostato con restauración y comprobación del horario semanal.",
+                "pl": "Interaktywny test przesunięcia temperatury jednego termostatu z przywracaniem wartości i porównaniem planu tygodniowego.",
+                "uk": "Інтерактивна перевірка зміщення одного термостата з відновленням значення та порівнянням тижневого розкладу.",
+                "zh-cn": "新增单个恒温器的交互式温度偏移测试，恢复原值并比较每周计划。"
+            },
             "2.7.0-rest.3": {
                 "en": "Report REST permission error 3001 without UID retries and show session rights in the live test.",
                 "de": "REST-Fehler 3001 als fehlende Berechtigung melden, UID-Versuche beenden und Sitzungsrechte im Live-Test zeigen.",

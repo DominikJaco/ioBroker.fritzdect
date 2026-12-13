@@ -70,6 +70,28 @@ Siehe [FRITZ! zur Session-ID](https://fritz.support/resources/HTTP_Session-ID_DE
 Auch `--overview` zeigt diese Zeile. Fehler 3001 allein sagt nicht, welches Recht für den jeweiligen Aufruf fehlt.
 Der Adapter ändert keine Berechtigungen.
 
+### Offset an einem einzelnen Thermostat testen
+
+Ab `2.7.0-rest.4` ist ein interaktiver Schreibtest ohne Installation des Adapters möglich.
+Vorher andere Offset-Automatiken für das gewählte Thermostat pausieren.
+
+```bash
+node test/rest-live.js http://fritz.box BENUTZERNAME --offset-test
+```
+
+1. Nach der verdeckten Kennworteingabe ein erreichbares Thermostat außerhalb einer Gruppe auswählen.
+   Die lokale Liste zeigt Namen und die letzten vier Stellen der AIN. Enter bricht ab.
+2. Ausgangswert und Testwert prüfen. Ohne internen Offset oder lesbaren Wochenplan endet der Test hier.
+3. Nur mit `TEST` bestätigen, wenn der Offset kurzzeitig um 0,5 °C geändert werden darf.
+   Das Skript liest die Einstellung von der Zentrale zurück und versucht, den Ausgangswert wiederherzustellen.
+   Bei einem zwischenzeitlich erkannten dritten Wert unterbleibt die Rücksetzung.
+4. Ergebnis prüfen. Bei Verbindungsverlust, Programmabbruch oder Warnung den Offset und den Wochenplan
+   in der Zentrale manuell kontrollieren. Danach die pausierten Automatiken wieder aktivieren.
+
+Der Test verwendet denselben Schreibbefehl wie `offsetSet`. Er vergleicht die wöchentlichen Schaltpunkte
+und den Zeitplanmodus im Arbeitsspeicher. Er sendet keinen Zeitplan und legt kein Backup an.
+Die Rückmeldung gilt für die Konfiguration der Zentrale. Die Übernahme am Funkgerät wird damit nicht geprüft.
+
 ### Pro Instanz aktivieren und zurückwechseln
 
 1. In den Instanzeinstellungen die gewünschte Zentrale und die Zugangsdaten eintragen.

@@ -265,6 +265,11 @@ These devices are split into a device and an unit (the function itself). The dev
 
 - new IKEA lamp commands issue #625
 
+### 2.7.0-rest.4 (local preview)
+
+- Add an optional interactive `--offset-test` for one ungrouped thermostat. Confirm with `TEST` to change the offset by 0.5 °C, read it back, attempt to restore the original value and compare the weekly schedule. Check the original value manually if interrupted.
+- Existing adapter behavior and read-only checks remain unchanged. See the [German guide](./docs/de/install.md) for the procedure.
+
 ### 2.7.0-rest.3 (local preview)
 
 - Treat FRITZ!OS error 3001 as a permission denial. Skip alternative UID spellings for that request and keep polling other units.
