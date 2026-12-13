@@ -1,8 +1,21 @@
 {
     "common": {
         "name": "fritzdect",
-        "version": "2.6.3",
+        "version": "2.7.0-rest.0",
         "news": {
+            "2.7.0-rest.0": {
+                "en": "Read the device list via REST on demand in Admin.",
+                "de": "Geräteliste in der Admin-Oberfläche bei Bedarf über REST abrufen.",
+                "ru": "Получение списка устройств через REST по запросу в интерфейсе администратора.",
+                "pt": "Consultar a lista de dispositivos via REST sob demanda no painel de administração.",
+                "nl": "Apparaatlijst op aanvraag via REST ophalen in het beheerpaneel.",
+                "fr": "Consulter la liste des appareils via REST à la demande dans l’interface d’administration.",
+                "it": "Elenco dei dispositivi disponibile su richiesta tramite REST nel pannello di amministrazione.",
+                "es": "Consultar la lista de dispositivos por REST a petición desde el panel de administración.",
+                "pl": "Pobieranie listy urządzeń przez REST na żądanie w panelu administracyjnym.",
+                "uk": "Отримання списку пристроїв через REST за запитом у панелі адміністратора.",
+                "zh-cn": "可在管理界面中按需通过 REST 获取设备列表。"
+            },
             "2.6.3": {
                 "en": "object corrections, devDependencies, repo checker. several improvements",
                 "de": "Objektkorrekturen, DevDependencies, Repo-Checker. mehrere Verbesserungen",

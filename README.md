@@ -265,6 +265,13 @@ These devices are split into a device and an unit (the function itself). The dev
 
 - new IKEA lamp commands issue #625
 
+### 2.7.0-rest.0 (local preview)
+
+- Use **REST devices** in the adapter's debugging section to query the physical devices once with the current session.
+  The result includes the raw `lastConnectionTime` when available. It does not establish when the temperature was last measured.
+  No automatic REST requests are made. Existing AHA polling, commands and states are unchanged.
+- See the [German test instructions](./docs/de/install.md) for a standalone read-only check.
+
 ### 2.6.3 (npm)
 
 - (reloxx13) Existing FRITZ!Box passwords are moved to encrypted storage at the first enabled startup. The instance restarts once. If you set a new password in Admin before the first startup, that password takes precedence. When downgrading to a version without encrypted password support, re-enter the password in the older version's configuration.
