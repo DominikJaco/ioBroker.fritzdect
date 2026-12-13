@@ -19,6 +19,20 @@ Falls es Probleme gibt, dann eventuell erstmal ein kürzeres und einfaches PW ne
 * Wird das Polling Intervall auf 0 gesetzt, werden keine zyklischen Abfragen durchgeführt. Updates erfolgen dann ausschließlich auf Abruf (siehe Manuelles Update).
 
 
+## Geräte über REST abrufen (Testversion)
+
+1. Die Instanz mit den gespeicherten FRITZ!Box-Zugangsdaten starten und die Anmeldung abwarten.
+2. In den Instanzeinstellungen unter **FritzBox Adapter Debuggen** auf **Geräte über REST** klicken.
+3. Das Thermostat anhand von Name und AIN suchen. Den Abruf nach einer neuen Meldung wiederholen und `lastConnectionTime` vergleichen.
+
+Der Button ruft einmalig die [Geräteliste der Smart Home REST API](https://fritz.support/resources/SmarthomeRestApiFRITZOS85.html)
+ab. Er verwendet die laufende Sitzung. Es gibt keinen zusätzlichen Anmeldeversuch, kein periodisches REST-Polling und keine Schreibzugriffe.
+Bei abgelaufener Sitzung zuerst die normale Geräteabfrage ausführen. Für HTTPS muss Node.js dem Zertifikat der Box vertrauen.
+
+Die Ausgabe enthält die von der Box gelieferten Felder `UID`, `ain`, `name`, `productName`, `isConnected` und `lastConnectionTime`, soweit vorhanden.
+Der Adapter übernimmt `lastConnectionTime` unverändert. Ein fehlender Wert oder `0` liefert keinen verwertbaren Zeitpunkt.
+Ob der Wert bei jeder Temperaturmeldung aktualisiert wird, muss am Gerät geprüft werden.
+
 ## Adapter Start
 
 mit dem Start des Adapters wird folgendes getan:

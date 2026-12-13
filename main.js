@@ -23,6 +23,7 @@ let Fritz;
 })().catch((err) => console.error(err));
 */
 const parser = require('./lib/xml2json.js');
+const { getRestDevices, RestDeviceError } = require('./lib/rest-devices.js');
 
 /* errorcodes hkr
 0: kein Fehler
@@ -1040,6 +1041,25 @@ class Fritzdect extends utils.Adapter {
     //  * @param {ioBroker.Message} obj
     //  */
     async onMessage(obj) {
+        // Diagnostics use the running instance only. Never accept a URL or SID from a message.
+        if (obj?.command === 'restDevices') {
+            if (!obj.callback) {
+                return;
+            }
+            let reply;
+            try {
+                const devices = await getRestDevices(this.fritz?.url.url, this.fritz?.sid);
+                reply = { result: JSON.stringify(devices, null, 2) };
+            } catch (error) {
+                // Transport and parser errors can contain details from the request or response.
+                const message =
+                    error instanceof RestDeviceError ? error.message : 'REST: failed to read FRITZ!Box devices';
+                reply = { error: message };
+            }
+            this.sendTo(obj.from, obj.command, reply, obj.callback);
+            return;
+        }
+
         let deferredResponse = false;
         this.log.debug(`messagebox received ${JSON.stringify(obj)}`);
         try {
