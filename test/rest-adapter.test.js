@@ -287,4 +287,24 @@ describe('REST mode in main.js', () => {
             assert.deepEqual(objects.get(id).common, { name: 'kept', role: role === 'custom' ? role : 'level.dimmer' });
         }
     });
+    it('tracks failed polls, limits repeated warnings and recovers on the next success', async () => {
+        const { adapter, f, states, warnings, overview } = await setup({ fritz_interval: 5 });
+        const last = states.get('info.lastSuccessfulPoll').val;
+        assert.ok(last > 0);
+        f.mock.mockImplementation(async () => new Response(null, { status: 503 }));
+        for (let i = 1; i <= 3; i++) {
+            adapter.polling.callback();
+            await assert.rejects(adapter.update(), /503/);
+            assert.equal(states.get('info.failedPolls').val, i);
+            assert.equal(states.get('info.lastSuccessfulPoll').val, last);
+            assert.equal(states.get('info.connection').val, false);
+        }
+        assert.equal(warnings.length, 1);
+        f.mock.mockImplementation(async url =>
+            Response.json(url.pathname.endsWith('/overview') ? overview : { UID: 'x 1' }),
+        );
+        await adapter.update();
+        assert.equal(states.get('info.connection').val, true);
+        assert.equal(states.get('info.failedPolls').val, 0);
+    });
 });

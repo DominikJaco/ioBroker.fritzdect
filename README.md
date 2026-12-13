@@ -265,6 +265,10 @@ These devices are split into a device and an unit (the function itself). The dev
 
 - new IKEA lamp commands issue #625
 
+### 2.7.0-rest.6 (local preview)
+
+- Count failed REST polls, record the last successful poll, limit automatic warnings and respect login block times on both challenge and response (#844, #853).
+
 ### 2.7.0-rest.5 (local preview)
 
 - Normalize legacy thermostat targets (#322), clear inactive presets (#559), ignore one conflicting switch sample within five seconds (#308) and use the dimmer role for lamp percentages (#708).

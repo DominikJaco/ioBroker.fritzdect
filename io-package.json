@@ -1,8 +1,21 @@
 {
     "common": {
         "name": "fritzdect",
-        "version": "2.7.0-rest.5",
+        "version": "2.7.0-rest.6",
         "news": {
+            "2.7.0-rest.6": {
+                "en": "Monitor REST polling and delay repeated failed logins.",
+                "de": "REST-Abrufe überwachen und fehlgeschlagene Anmeldungen mit Wartezeit wiederholen.",
+                "ru": "Контроль опроса REST и пауза после ошибок входа.",
+                "pt": "Monitorização de consultas REST e pausa após falha de autenticação.",
+                "nl": "REST-controle en wachttijd na mislukte aanmelding.",
+                "fr": "Suivi des requêtes REST et délai après échec de connexion.",
+                "it": "Monitoraggio REST e attesa dopo accessi falliti.",
+                "es": "Seguimiento de consultas REST y espera tras fallos de acceso.",
+                "pl": "Monitorowanie REST i przerwa po błędzie logowania.",
+                "uk": "Контроль опитування REST та пауза після помилки входу.",
+                "zh-cn": "监测 REST 轮询并在登录失败后延迟重试。"
+            },
             "2.7.0-rest.5": {
                 "en": "Fix REST thermostat values, switch feedback and lamp roles.",
                 "de": "REST-Thermostatwerte, Schaltrückmeldungen und Lampenrollen korrigiert.",

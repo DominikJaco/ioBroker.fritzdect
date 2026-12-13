@@ -100,4 +100,32 @@ describe('REST session', () => {
         assert.equal(calls.length, 1);
         await assert.rejects(setup(challenge, '<SID>0000000000000000</SID>').client.api('overview'), /rejected/);
     });
+    it('respects BlockTime in rejected login replies and recovers after the deadline', async () => {
+        const { client, calls } = setup(
+            challenge,
+            '<BlockTime>120</BlockTime><SID>0000000000000000</SID>',
+            challenge,
+            session,
+            '{}',
+        );
+        const before = Date.now();
+        await assert.rejects(client.api('overview'), /rejected/);
+        assert.ok(client.blockedUntil >= before + 120000);
+        await assert.rejects(client.api('overview'), /blocked/);
+        assert.equal(calls.length, 2);
+        client.blockedUntil = 0;
+        await client.api('overview');
+        assert.equal(client.loginFailures, 0);
+    });
+    it('backs off after challenge failures without replaying a write', async () => {
+        const { client, calls } = setup(new Response(null, { status: 503 }), new Response(null, { status: 503 }));
+        for (const delay of [1000, 2000]) {
+            client.blockedUntil = 0;
+            const before = Date.now();
+            await assert.rejects(client.api('overview/units/1', 'PUT', {}), /503/);
+            assert.ok(client.blockedUntil >= before + delay);
+            await assert.rejects(client.api('overview'), /blocked/);
+        }
+        assert.equal(calls.length, 2);
+    });
 });

@@ -141,6 +141,10 @@ aktiv lassen. Die Diagnoseausgaben im REST-Modus verwenden JSON. Die Vorlage mel
 
 Nach erfolgreichem Schalten verwirft der Adapter höchstens eine abweichende erste Rückmeldung innerhalb von fünf Sekunden. Eine schnelle manuelle Gegenänderung kann daher erst mit dem nächsten Abruf sichtbar werden. Für Lampen bekommt `levelpercentage` die Rolle `level.dimmer`. Rollläden behalten `level`. Bei ausgeschalteten oder dauerhaft geöffneten Temperaturvorgaben zeigen `komfort`, `absenk` und `tchange` jeweils `null` an.
 
+### Verbindungsüberwachung
+
+`info.lastSuccessfulPoll` enthält den Zeitpunkt des letzten erfolgreichen REST-Abrufs in Unix-Millisekunden. `info.failedPolls` zählt aufeinanderfolgende fehlgeschlagene Übersichtsabrufe seit dem Start. Fehler einzelner optionaler Abfragen zählen separat. Automatische Abrufe protokollieren den ersten und jeden zehnten Fehlschlag. Nach einer fehlgeschlagenen Anmeldung wartet der Client vor einem neuen Versuch mindestens 1 bis 60 Sekunden mit steigender Wartezeit und beachtet längere Sperren der Zentrale. Der nächste Abruf nach Ablauf der Wartezeit versucht die Anmeldung erneut. Das Polling-Intervall bleibt unverändert. Schreibbefehle werden nie automatisch wiederholt.
+
 ## Geräte über REST abrufen (Diagnose im AHA-Modus)
 
 1. Die Instanz mit den gespeicherten FRITZ!Box-Zugangsdaten starten und die Anmeldung abwarten.
