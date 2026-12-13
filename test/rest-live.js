@@ -42,6 +42,7 @@ function parseArguments(args) {
             temperatures: { type: 'boolean', default: false },
             overview: { type: 'boolean' },
             rights: { type: 'boolean' },
+            'offset-test': { type: 'boolean' },
         },
         allowPositionals: true,
     });
@@ -49,14 +50,14 @@ function parseArguments(args) {
         throw new Error('Expected URL and optional username');
     }
     const [url, username = ''] = positionals;
-    if ([values.overview, values.temperatures, values.rights].filter(Boolean).length > 1)
-        throw new Error('Choose a single mode');
+    if (Object.values(values).filter(Boolean).length > 1) throw new Error('Choose a single mode');
     return {
         url,
         username,
         temperatures: values.temperatures,
         ...(values.overview ? { overview: true } : {}),
         ...(values.rights ? { rights: true } : {}),
+        ...(values['offset-test'] ? { offsetTest: true } : {}),
     };
 }
 
@@ -160,18 +161,33 @@ const rightsLine = rights => {
     return `Sitzungsrechte – ${levels.join(' | ')}`;
 };
 
+async function ask(prompt) {
+    const reader = createInterface({ input: process.stdin, output: process.stderr, terminal: true, historySize: 0 });
+    try {
+        return await reader.question(prompt);
+    } finally {
+        reader.close();
+    }
+}
+
 async function run(args) {
-    const { url, username, temperatures, overview, rights } = parseArguments(args);
+    const { url, username, temperatures, overview, rights, offsetTest } = parseArguments(args);
     const target = new URL(url);
     if (!['http:', 'https:'].includes(target.protocol) || target.username || target.password) {
         throw new Error('Invalid URL');
     }
-    if (overview || rights) {
+    if (overview || rights || offsetTest) {
         const rest = new RestClient({ Url: target.origin, Username: username, Password: await readPassword() });
         try {
             await rest.login();
             if (rights) {
                 console.log(rightsLine(rest.rights));
+                return;
+            }
+            if (offsetTest) {
+                const { runOffsetTest } = require('./rest-offset');
+                console.log(`Offset-Test an ${target.origin}`);
+                await runOffsetTest(rest.api.bind(rest), ask, console.log);
                 return;
             }
             const rows = await overviewRows(rest);

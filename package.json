@@ -50,6 +50,7 @@
     "docs/",
     "lib/",
     "test/rest-live.js",
+    "test/rest-offset.js",
     "io-package.json",
     "LICENSE",
     "main.js"
