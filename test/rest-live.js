@@ -3,7 +3,7 @@
 const { createInterface } = require('node:readline/promises');
 const { Writable } = require('node:stream');
 const { Fritz } = require('fritzdect-aha-nodejs');
-const { getRestDevices, RestDeviceError } = require('../lib/rest-devices');
+const { getRestDevices, getRestTemperatures, RestDeviceError } = require('../lib/rest-devices');
 
 async function readPassword() {
     if (!process.stdin.isTTY) {
@@ -28,7 +28,28 @@ async function readPassword() {
     }
 }
 
-async function run(url, username) {
+function temperatureRows(devices, readings, now = Date.now()) {
+    const models = new Map(devices.map(device => [device.UID, device.productName]));
+    // Consistent row order for repeated checks with the same set of sensors.
+    return [...readings]
+        .sort((a, b) => a.UID.localeCompare(b.UID))
+        .map(reading => {
+            const { deviceUid, isConnected, state, celsius, lastInfoTime } = reading;
+            return {
+                productName: models.get(deviceUid),
+                isConnected,
+                state,
+                celsius,
+                lastInfoTime,
+                Alter_s:
+                    Number.isSafeInteger(lastInfoTime) && lastInfoTime > 0
+                        ? Math.floor(now / 1000) - lastInfoTime
+                        : undefined,
+            };
+        });
+}
+
+async function run(url, username, temperatures) {
     if (!URL.canParse(url) || !username) {
         throw new Error('Missing URL or username');
     }
@@ -40,11 +61,15 @@ async function run(url, username) {
     // fritzdect-aha-nodejs 2.1.12 logs the session ID even with debugging disabled.
     // Silence its stdout in this standalone process only.
     let devices;
+    let readings;
     const log = console.log;
     console.log = () => {};
     try {
         await client.login_SID();
         devices = await getRestDevices(target.origin, client.sid);
+        if (temperatures) {
+            readings = temperatureRows(devices, await getRestTemperatures(target.origin, client.sid));
+        }
     } finally {
         if (client.sid) {
             const loggedOut = await client.logout_SID().catch(() => false);
@@ -55,6 +80,11 @@ async function run(url, username) {
         console.log = log;
     }
     console.log(`REST OK – ${devices.length} Geräte`);
+    if (readings) {
+        console.log(`${readings.length} Temperatursensoren – Alter in Sekunden zum Abrufzeitpunkt`);
+        console.table(readings);
+        return;
+    }
     // Keep names, device identifiers and credentials out of shareable test output.
     console.table(
         devices.map(({ productName, isConnected, lastConnectionTime }) => ({
@@ -66,7 +96,7 @@ async function run(url, username) {
 }
 
 if (require.main === module) {
-    run(process.argv[2], process.argv[3]).catch(error => {
+    run(process.argv[2], process.argv[3], process.argv.includes('--temperatures')).catch(error => {
         if (error instanceof RestDeviceError) {
             console.error(error.message);
         } else {
@@ -75,3 +105,5 @@ if (require.main === module) {
         process.exitCode = 1;
     });
 }
+
+module.exports = { temperatureRows };

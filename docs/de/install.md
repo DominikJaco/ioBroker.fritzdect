@@ -23,15 +23,15 @@ Falls es Probleme gibt, dann eventuell erstmal ein kürzeres und einfaches PW ne
 
 1. Die Instanz mit den gespeicherten FRITZ!Box-Zugangsdaten starten und die Anmeldung abwarten.
 2. In den Instanzeinstellungen unter **FritzBox Adapter Debuggen** auf **Geräte über REST** klicken.
-3. Das Thermostat anhand von Name und AIN suchen. Den Abruf nach einer neuen Meldung wiederholen und `lastConnectionTime` vergleichen.
+3. Das Gerät anhand von Name und AIN suchen und den Verbindungsstatus prüfen.
 
 Der Button ruft einmalig die [Geräteliste der Smart Home REST API](https://fritz.support/resources/SmarthomeRestApiFRITZOS85.html)
 ab. Er verwendet die laufende Sitzung. Es gibt keinen zusätzlichen Anmeldeversuch, kein periodisches REST-Polling und keine Schreibzugriffe.
 Bei abgelaufener Sitzung zuerst die normale Geräteabfrage ausführen. Für HTTPS muss Node.js dem Zertifikat der Box vertrauen.
 
 Die Ausgabe enthält die von der Box gelieferten Felder `UID`, `ain`, `name`, `productName`, `isConnected` und `lastConnectionTime`, soweit vorhanden.
-Der Adapter übernimmt `lastConnectionTime` unverändert. Ein fehlender Wert oder `0` liefert keinen verwertbaren Zeitpunkt.
-Ob der Wert bei jeder Temperaturmeldung aktualisiert wird, muss am Gerät geprüft werden.
+`lastConnectionTime` gibt an, seit wann der aktuelle Verbindungsstatus gilt. Für die letzte Temperaturmeldung gibt es ein separates Feld.
+Ein fehlender Wert, `null` oder `0` liefert keinen verwertbaren Zeitpunkt.
 
 ### Direkter Test ohne laufenden ioBroker
 
@@ -44,6 +44,22 @@ node test/rest-live.js http://fritz.box BENUTZERNAME
 Die Adresse und den Benutzernamen anpassen. Das Passwort erst an der verdeckten Eingabe eingeben.
 Der Test öffnet eine eigene Sitzung, ruft die Geräteliste einmal ab und versucht anschließend die Abmeldung.
 Die Tabelle lässt Gerätenamen und Kennungen weg. Die Zeilennummern gelten nur für diesen Abruf.
+
+### Temperaturmeldungen vergleichen
+
+```bash
+node test/rest-live.js http://fritz.box BENUTZERNAME --temperatures
+```
+
+Dieser Test liest zusätzlich die [Funktionseinheiten](https://fritz.support/resources/SmarthomeRestApiFRITZOS85.html)
+über `GET /api/v0/smarthome/overview/units` aus. Die Tabelle enthält pro Temperatursensor eine Zeile.
+Gruppen sind ausgenommen. `celsius`, `state` und `lastInfoTime` stammen aus `interfaces.temperatureInterface`.
+`Alter_s` ist die Differenz zwischen der Rechnerzeit beim Abruf und dem gemeldeten Unix-Zeitstempel in Sekunden.
+Sind die Uhren unterschiedlich eingestellt, kann der Wert abweichen.
+
+Nach einigen Minuten erneut abrufen. Bei gleicher Sensormenge bleibt die Sortierung nach der internen Gerätefunktion (UID) stabil.
+Steigt `lastInfoTime` bei gleichem `celsius`, hat die Box die Meldezeit trotz gleichbleibendem angezeigten Wert aktualisiert.
+Ein unveränderter Zeitstempel bei zwei Abrufen allein erlaubt noch keinen Rückschluss auf das Meldeintervall.
 
 ## Adapter Start
 
