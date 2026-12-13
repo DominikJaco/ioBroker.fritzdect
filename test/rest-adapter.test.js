@@ -13,10 +13,10 @@ const createAdapter = proxyquire('../main', {
     },
 });
 
-const setup = async (config = {}) => {
+const setup = async (config = {}, initialObjects = new Map(), initialStates = new Map()) => {
     const adapter = createAdapter();
-    const states = new Map();
-    const objects = new Map();
+    const states = initialStates;
+    const objects = initialObjects;
     const requests = [];
     const replies = [];
     const warnings = [];
@@ -77,7 +77,13 @@ const setup = async (config = {}) => {
         log: { info() {}, debug() {}, warn: msg => warnings.push(msg), error: msg => warnings.push(msg) },
         getForeignObjectAsync: async () => ({ common: {} }),
         getObjectAsync: async id => objects.get(id),
-        extendObjectAsync: async (id, patch) => Object.assign(objects.get(id).common, patch.common),
+        getAdapterObjectsAsync: async () =>
+            Object.fromEntries([...objects].map(([id, obj]) => ['fritzdect.1.' + id, obj])),
+        extendObjectAsync: async (id, patch) => {
+            const obj = objects.get(id);
+            if (patch.common) Object.assign(obj.common, patch.common);
+            if (patch.native) obj.native = { ...obj.native, ...patch.native };
+        },
         setObjectNotExistsAsync: async (id, obj) => {
             if (!objects.has(id)) objects.set(id, obj);
         },
@@ -126,9 +132,10 @@ describe('REST mode in main.js', () => {
         const { change, offset, states, requests, warnings } = await setup();
         await change(root + 'offsetSet', -1.5);
         assert.equal(offset.internalOffset, -1.5);
-        assert.deepEqual(states.get(root + 'offset'), { val: -1.5, ack: true });
-        await Promise.all([change(root + 'tsoll', 18), change(root + 'tsoll', 19)]);
-        assert.deepEqual(states.get(root + 'tsoll'), { val: 19, ack: true });
+        assert.deepEqual(states.get(root + 'offset'), { val: -1.5, ack: true, q: 0 });
+        await change(root + 'tsoll', 18);
+        await change(root + 'tsoll', 19);
+        assert.deepEqual(states.get(root + 'tsoll'), { val: 19, ack: true, q: 0 });
         await change('template_tmp1.toggle', true);
         await change('routine_trg1.active', false);
         assert.deepEqual(warnings, []);
@@ -224,8 +231,11 @@ describe('REST mode in main.js', () => {
         Object.assign(unit.interfaces.thermostatInterface, { setPointTemperature: { mode: 'on' } });
         await adapter.update();
         assert.equal(states.get(root + 'tsoll').val, 20.5);
+        assert.equal(states.get(root + 'lasttarget').val, 20.5);
+        assert.ok(states.get(root + 'operationlist').val.endsWith('Comfort, Night'));
         await change(root + 'tsoll', 0);
         assert.equal(states.get(root + 'tsoll').val, 20.5);
+        assert.equal(states.get(root + 'lasttarget').val, 20.5);
         states.set(root + 'lasttarget', { val: 'bad', ack: true });
         await adapter.update();
         assert.equal(typeof states.get(root + 'tsoll').val, 'number');
@@ -284,7 +294,16 @@ describe('REST mode in main.js', () => {
                 ],
             });
             await adapter.update();
-            assert.deepEqual(objects.get(id).common, { name: 'kept', role: role === 'custom' ? role : 'level.dimmer' });
+            assert.deepEqual(objects.get(id).common, {
+                name: 'kept',
+                role: role === 'custom' ? role : 'level.dimmer',
+                min: 0,
+                max: 100,
+                type: 'number',
+                read: true,
+                write: true,
+                unit: '%',
+            });
         }
     });
     it('tracks failed polls, limits repeated warnings and recovers on the next success', async () => {
@@ -533,5 +552,215 @@ describe('REST mode in main.js', () => {
                 { colorControlInterface: { hsColor: { hue: 359, saturation: 255 } } },
             ],
         );
+    });
+    it('reconciles persisted devices at startup and after an outage, without controlling them', async () => {
+        const old = 'DECT_removed.present';
+        const objects = new Map();
+        objects.set(old, { type: 'state', common: { type: 'boolean', write: false } });
+        const states = new Map();
+        states.set(old, { val: true, ack: true });
+        const { adapter, f, overview, change } = await setup({}, objects, states);
+        assert.equal(states.get(old).val, false);
+        const methods = [];
+        let down = true;
+        f.mock.mockImplementation(async (url, opts) => {
+            methods.push(opts.method);
+            return down ? new Response(null, { status: 503 }) : Response.json(overview);
+        });
+        await assert.rejects(adapter.update());
+        assert.equal(states.get(root + 'present').val, true);
+        await change(root + 'tsoll', 26);
+        overview.units = [];
+        down = false;
+        await adapter.update();
+        assert.equal(states.get(root + 'present').val, false);
+        assert.equal(objects.get(root + 'tsoll').common.write, false);
+        states.set(root + 'tsoll', { val: 26, ack: false });
+        await change(root + 'tsoll', 26);
+        assert.deepEqual(states.get(root + 'tsoll'), { val: null, ack: true, q: 0x41 });
+        assert.deepEqual(methods, ['GET', 'GET']);
+    });
+    it('aligns managed metadata and leaves user attributes and unknown roles intact', async () => {
+        const objects = new Map();
+        const custom = { history: { enabled: true } };
+        objects.set(root + 'tsoll', {
+            type: 'state',
+            native: { mine: true },
+            common: {
+                name: 'Custom',
+                role: 'value.temperature',
+                type: 'string',
+                min: 4,
+                max: 50,
+                read: true,
+                write: false,
+                custom,
+            },
+        });
+        objects.set(root + 'hkrmode', {
+            type: 'state',
+            common: { name: 'Mode', role: 'custom', type: 'number', states: { 0: 'old' } },
+        });
+        const { adapter } = await setup({}, objects);
+        const t = objects.get(root + 'tsoll');
+        assert.equal(t.common.type, 'number');
+        assert.equal(t.common.write, true);
+        assert.equal(t.common.min, 0);
+        assert.equal(t.common.max, 40);
+        assert.equal(t.common.role, 'level.temperature');
+        assert.equal(t.common.name, 'Custom');
+        assert.deepEqual(t.common.custom, custom);
+        assert.equal(t.native.mine, true);
+        assert.equal(objects.get(root + 'hkrmode').common.role, 'custom');
+        assert.equal(objects.get(root + 'hkrmode').common.states[2], 'HEAT');
+        const spy = mock.method(adapter, 'extendObjectAsync');
+        await adapter.update();
+        assert.equal(spy.mock.calls.length, 0);
+    });
+    it('marks failed commands, restores actual values without polling and resets failed buttons', async () => {
+        const { unit, states, change, f } = await setup();
+        const methods = [];
+        f.mock.mockImplementation(async (url, opts) => {
+            methods.push(opts.method);
+            if (opts.method !== 'GET') return new Response(null, { status: 500 });
+            return Response.json(unit);
+        });
+        states.set(root + 'tsoll', { val: 26, ack: false });
+        await change(root + 'tsoll', 26);
+        assert.deepEqual(states.get(root + 'tsoll'), { val: 21, ack: true, q: 0x41 });
+        assert.deepEqual(methods, ['GET', 'PUT', 'GET']);
+        await change('template_tmp1.toggle', true);
+        assert.deepEqual(states.get('template_tmp1.toggle'), { val: false, ack: true, q: 0x41 });
+        assert.equal(methods.filter(m => m === 'POST').length, 1);
+        assert.ok(!states.has('template.lasttemplate'));
+    });
+    it('coalesces queued set points but executes repeated template events', async () => {
+        const { change, requests } = await setup();
+        await Promise.all([20, 21, 22, 23, 24, 25].map(val => change(root + 'tsoll', val)));
+        await Promise.all([change('template_tmp1.toggle', true), change('template_tmp1.toggle', true)]);
+        assert.deepEqual(
+            requests
+                .filter(r => r.method === 'PUT')
+                .map(r => r.payload.interfaces.thermostatInterface.setPointTemperature.celsius),
+            [25],
+        );
+        assert.equal(requests.filter(r => r.method === 'POST').length, 2);
+    });
+    it('preserves the last plan on permission failure, including empty schedules and recovery', async () => {
+        const { adapter, states, unit, overview, objects, f } = await setup();
+        let denied = false;
+        const timer = { timerMode: 'weekly', weekly: [{ time: 480, temperaturePreset: 'comfort' }] };
+        f.mock.mockImplementation(async url => {
+            if (url.pathname.endsWith('/overview')) return Response.json(overview);
+            if (denied) return Response.json({ errors: [{ code: 3001 }] }, { status: 400 });
+            return Response.json({
+                UID: unit.UID,
+                timer,
+                interfaces: {
+                    thermostatInterface: { temperatureOffset: { sensorMode: 'internal', internalOffset: 1 } },
+                },
+            });
+        });
+        await adapter.update();
+        denied = true;
+        await adapter.update();
+        const path = root + 'timer.weekly';
+        assert.equal(states.get(path).val, JSON.stringify(timer.weekly));
+        assert.equal(states.get(path).q, 0x40);
+        assert.equal(states.get(root + 'timer.enabled').val, true);
+        assert.equal(objects.get(root + 'offsetSet').common.write, false);
+        denied = false;
+        timer.weekly = [];
+        await adapter.update();
+        assert.equal(states.get(path).val, '[]');
+        assert.equal(states.get(path).q, 0);
+        assert.equal(objects.get(root + 'offsetSet').common.write, true);
+        denied = true;
+        unit.UID = 'replacement';
+        await adapter.update();
+        assert.equal(states.get(path).val, null);
+        assert.equal(states.get(path).q, 0);
+        assert.equal(objects.get(root + 'offsetSet').common.write, false);
+    });
+    it('checks supported color modes at discovery and again immediately before writing', async () => {
+        const { adapter, unit, objects, change, requests } = await setup();
+        const color = { state: 'valid', supportedColorModes: ['temperature'], hsColor: { hue: 30, saturation: 80 } };
+        Object.assign(unit.interfaces, { colorControlInterface: color });
+        await adapter.update();
+        assert.equal(objects.get(root + 'hue').common.write, false);
+        assert.equal(objects.get(root + 'temperature').common.write, true);
+        color.supportedColorModes = ['hueSaturation'];
+        await change(root + 'temperature', 3000);
+        assert.ok(requests.every(r => r.method === 'GET'));
+        await adapter.update();
+        assert.equal(objects.get(root + 'temperature').common.write, false);
+        assert.equal(objects.get(root + 'hue').common.write, true);
+        Object.assign(unit.interfaces.thermostatInterface, { isLockedDeviceApi: true });
+        await adapter.update();
+        assert.equal(objects.get(root + 'tsoll').common.write, false);
+        assert.equal(objects.get(root + 'offsetSet').common.write, false);
+    });
+    it('does not coalesce set points across template actions', async () => {
+        const { change, requests } = await setup();
+        await Promise.all([
+            change(root + 'tsoll', 18),
+            change('template_tmp1.toggle', true),
+            change(root + 'tsoll', 19),
+        ]);
+        assert.deepEqual(
+            requests.filter(r => r.method !== 'GET').map(r => r.method),
+            ['PUT', 'POST', 'PUT'],
+        );
+    });
+    it('never restores an older set point over a new command arriving during readback', async () => {
+        const { adapter, change, f, unit, states } = await setup();
+        const writes = mock.method(adapter, 'setStateAsync');
+        const reading = Promise.withResolvers();
+        const resume = Promise.withResolvers();
+        let puts = 0;
+        f.mock.mockImplementation(async (url, opts) => {
+            if (opts.method === 'PUT') return new Response(null, { status: ++puts === 1 ? 500 : 204 });
+            if (puts === 1) {
+                reading.resolve(undefined);
+                await resume.promise;
+            }
+            return Response.json(unit);
+        });
+        const first = change(root + 'tsoll', 24);
+        await reading.promise;
+        const second = change(root + 'tsoll', 25);
+        resume.resolve(undefined);
+        await Promise.all([first, second]);
+        assert.equal(puts, 2);
+        assert.equal(writes.mock.calls.filter(call => call.arguments[0] === root + 'tsoll').length, 1);
+        assert.deepEqual(states.get(root + 'tsoll'), { val: 25, ack: true, q: 0 });
+    });
+    it('keeps alerts read-only and uses the AHA role for switches', async () => {
+        const { adapter, unit, objects } = await setup();
+        Object.assign(unit.interfaces, { alertInterface: { state: 'valid', alerts: ['closed'] } });
+        await adapter.update();
+        assert.equal(objects.get(root + 'state').common.role, 'indicator');
+        assert.equal(objects.get(root + 'state').common.write, false);
+        Object.assign(unit.interfaces, { onOffInterface: { state: 'valid', active: true } });
+        await adapter.update();
+        assert.equal(objects.get(root + 'state').common.role, 'switch.light');
+        assert.equal(objects.get(root + 'state').common.write, true);
+    });
+    it('suspends MAX and OFF during a temperature range lock and restores both on unlock', async () => {
+        const { adapter, unit, objects, change, requests } = await setup();
+        const lock = { isTemperatureLock: true, minimum: { celsius: 10 }, maximum: { celsius: 24 } };
+        Object.assign(unit.interfaces.thermostatInterface, { temperatureRangeLock: lock });
+        await adapter.update();
+        for (const dp of ['setmodeon', 'setmodeoff']) {
+            assert.equal(objects.get(root + dp).common.write, false);
+            await change(root + dp, true);
+        }
+        await change(root + 'tsoll', 26);
+        assert.ok(requests.every(r => r.method === 'GET'));
+        await change(root + 'tsoll', 22);
+        assert.equal(requests.filter(r => r.method === 'PUT').length, 1);
+        lock.isTemperatureLock = false;
+        await adapter.update();
+        for (const dp of ['setmodeon', 'setmodeoff']) assert.equal(objects.get(root + dp).common.write, true);
     });
 });

@@ -1,8 +1,21 @@
 {
     "common": {
         "name": "fritzdect",
-        "version": "2.7.0-rest.12",
+        "version": "2.7.0-rest.13",
         "news": {
+            "2.7.0-rest.13": {
+                "en": "Reconcile REST devices, flag failed commands and retain stale schedules",
+                "de": "REST-Geräte abgleichen, Schreibfehler kennzeichnen und alte Zeitpläne bei Lesefehlern erhalten",
+                "ru": "Сверка устройств REST, отметка ошибок записи и сохранение расписаний при сбоях чтения",
+                "pt": "Sincroniza dispositivos REST, sinaliza falhas de escrita e mantém os horários em caso de falha de leitura",
+                "nl": "Controleert REST-apparaten, markeert schrijffouten en bewaart schema’s bij leesfouten",
+                "fr": "Synchronise les appareils REST, signale les échecs d’écriture et conserve les horaires en cas d’erreur de lecture",
+                "it": "Allinea i dispositivi REST, segnala gli errori di scrittura e conserva i programmi in caso di errori di lettura",
+                "es": "Sincroniza los dispositivos REST, señala los errores de escritura y conserva los horarios si falla la lectura",
+                "pl": "Synchronizuje urządzenia REST, oznacza błędy zapisu i zachowuje harmonogramy przy błędach odczytu",
+                "uk": "Звіряє пристрої REST, позначає помилки запису та зберігає розклади в разі помилок читання",
+                "zh-cn": "同步 REST 设备，标记写入失败，并在读取失败时保留上次的时间表"
+            },
             "2.7.0-rest.12": {
                 "en": "Decode blind obstacle and overheating alarms for AHA and REST.",
                 "de": "Hindernisse und Motorüberhitzung bei Rollläden über AHA und REST getrennt anzeigen.",

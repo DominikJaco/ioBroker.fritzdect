@@ -157,7 +157,7 @@ Unter `DECT_<AIN>.timer` stehen nur lesbare Datenpunkte für Thermostate und The
 | `nextChange` | Nächster gemeldeter Wechsel in Unix-Sekunden |
 | `nextTemperature` | Nächste gemeldete Temperatur in °C, sofern der Wechsel eine gültige Zeit und eine Temperatur hat |
 
-Fehlende Angaben sind `null`. Die nächsten Änderungen stammen aus der Übersicht und können auch ohne Berechtigung für die Konfiguration verfügbar sein. Der Zeitplan einer Gruppe steht gegebenenfalls nur bei der Gruppe. Bei einem Ausfall der gesamten Übersicht bleiben die zuletzt gelesenen Werte stehen. `info.connection` und `present` mitprüfen.
+Fehlende Angaben sind `null`. Scheitert die Konfigurationsabfrage für dieselbe UID, bleiben die letzten bestätigten Werte von `weekly`, `mode` und `enabled` als Ersatzwerte mit `q=64` erhalten. Ein erfolgreich gelesener leerer Plan ergibt `[]` mit `q=0`. Die nächsten Änderungen stammen aus der Übersicht und können auch ohne Berechtigung für die Konfiguration verfügbar sein. Der Zeitplan einer Gruppe steht gegebenenfalls nur bei der Gruppe. Bei einem Ausfall der gesamten Übersicht bleiben die zuletzt gelesenen Werte stehen. `info.connection` und `present` mitprüfen.
 
 ### Temperatur und Betriebsart
 
@@ -187,6 +187,16 @@ Die Bestätigung enthält die ausgewählte `presetId` sowie `hue` und `saturatio
 `blindObstacle` meldet ein Hindernis und `blindOverheat` eine Überhitzung des Motors. `blindAlertActive` zeigt an, ob ein Alarm vorliegt. `blindAlertMask` enthält bei AHA die empfangene Bitmaske und bei REST die Zuordnung der gemeldeten Alarmnamen. 0 bedeutet kein Alarm, 1 Hindernis, 2 Überhitzung und 3 beides. Unbekannte Angaben bleiben `null`. Die Datenpunkte sind nur lesbar. Bei einem offline gemeldeten Gerät zuerst `present` prüfen.
 
 Das bisherige `state` bleibt unverändert. Für die gemeinsame Auswertung beider Alarmarten `blindAlertActive` verwenden. Die Bitbelegung beschreibt die [AHA-Dokumentation](https://fritz.support/resources/AHA-HTTP-Interface.pdf) im Abschnitt zum Alarmsensor.
+
+### Gerätestatus und Schreibfehler ab 2.7.0-rest.13
+
+Nach einem Neustart oder Verbindungsabbruch gleicht der Adapter die gespeicherten Geräte mit der nächsten erfolgreichen Übersicht ab. Fehlende Geräte erhalten `present=false`. Bei einem Ausfall der Übersicht zeigt `info.connection=false` die Störung an. Eigene Namen, individuelle Rollen und Verlaufseinstellungen bleiben beim Abgleich der Datenpunkte erhalten.
+
+Gerätesperren, Verbindungsstatus und gemeldete Farbmodi bestimmen die Schreibrechte. Beim Wechsel zurück zu AHA gibt der Adapter vorübergehend gesperrte gemeinsame Bedienelemente wieder frei. `offsetSet` und `nearestColor` bleiben im AHA-Modus gesperrt.
+
+Bei aufeinanderfolgenden, noch wartenden `tsoll`-Befehlen für dasselbe Gerät wird nur der letzte ausgeführt. Vorlagenaufrufe bleiben einzeln erhalten. Scheitert ein Befehl, versucht der Adapter den aktuellen Wert zu lesen. Als Ersatz verwendet er den zuletzt bestätigten Wert oder `null`. Taster werden auf `false` zurückgesetzt. `ack=true` beendet die Bearbeitung. **`q=65` signalisiert den Fehler**, auch bei ausgeschaltetem Polling. Der Adapter wiederholt den Schreibversuch nicht.
+
+Bei der Diagnose über `sendTo` liefert `devices` im AHA-Modus die XML-Antwort wie bisher im Feld `error`. Im REST-Modus steht der JSON-Text bei Erfolg in `result`. Skripte sollten das Format passend zum Modus auswerten.
 
 ## Geräte über REST abrufen (Diagnose im AHA-Modus)
 

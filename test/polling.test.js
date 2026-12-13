@@ -37,6 +37,7 @@ function createFixture(name, overrides = {}) {
         ...overrides,
     };
     adapter.log = { debug() {}, info() {}, warn() {}, error() {} };
+    adapter.getAdapterObjectsAsync = async () => ({});
     adapter.getForeignObjectAsync = async () => ({ common: {} });
     adapter.getForeignObject = (_id, callback) => {
         adapter.startup = callback();
@@ -55,6 +56,26 @@ function createFixture(name, overrides = {}) {
 }
 
 describe('Adapter polling', () => {
+    it('restores suspended shared controls only in the returning AHA instance', async () => {
+        const adapter = createFixture('first');
+        const changes = [];
+        const suspended = { type: 'state', common: { write: false }, native: { restSuspended: true } };
+        adapter.namespace = 'fritzdect.0';
+        adapter.getAdapterObjectsAsync = async () => ({
+            'fritzdect.0.DECT_abc.tsoll': suspended,
+            'fritzdect.0.DECT_abc.offsetSet': { type: 'state', common: { write: true } },
+            'fritzdect.0.DECT_abc.state': { type: 'state', common: { write: false } },
+            'fritzdect.1.DECT_abc.tsoll': suspended,
+        });
+        adapter.extendObjectAsync = async (id, patch) => changes.push([id, patch]);
+        await adapter.onReady();
+        await adapter.startup;
+        assert.deepEqual(changes, [
+            ['DECT_abc.tsoll', { common: { write: true }, native: { restSuspended: false } }],
+            ['DECT_abc.offsetSet', { common: { write: false } }],
+        ]);
+    });
+
     it('reconnects each compact instance to its own FRITZ!Box', async () => {
         const first = createFixture('first');
         const second = createFixture('second');

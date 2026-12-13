@@ -24,6 +24,7 @@ let Fritz;
 */
 const parser = require('./lib/xml2json.js');
 const { publishAhaBlindAlerts } = require('./lib/blind-alerts');
+const { restoreAhaControls } = require('./lib/rest-objects');
 const { createRestAdapter } = require('./lib/rest-adapter');
 const { getRestDevices, RestDeviceError } = require('./lib/rest-devices.js');
 
@@ -226,6 +227,9 @@ class Fritzdect extends utils.Adapter {
                                     this.log.error(`error in permission xml2json ${error}`);
                                 }
                             }
+                            await restoreAhaControls(this).catch(() =>
+                                this.log.warn('Could not restore REST control permissions'),
+                            );
                             this.log.info('start creating global values ');
                             await this.createGlobal();
                             this.log.info('finished creating global values');
@@ -4348,7 +4352,7 @@ class Fritzdect extends utils.Adapter {
             native: {},
         });
         await this.setStateAsync(`DECT_${newId}.operationlist`, {
-            val: `Auto, On, Off, Holiday, Summer, Boost, WindowOpen`,
+            val: `Auto, On, Off, Holiday, Summer, Boost, WindowOpen, Comfort, Night`,
             ack: true,
         });
         await this.setObjectNotExistsAsync(`DECT_${newId}.operationmode`, {

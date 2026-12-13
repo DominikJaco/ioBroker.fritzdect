@@ -87,8 +87,8 @@ From the above API possibilities the thermostat has different modes in point of 
 - auto (temperature control), to be set by hkrmode (0) or button "setmodeauto" -> the tsoll value will be used!
 - night if tsoll = absenk
 - comfort if tsoll = komfort
-- on (full open), to be set by hkrmode (1) or button "setmodeon"
-- off (full close), to be set by hkrmode (2) or button "setmodeoff"
+- on (full open), to be set by hkrmode (2) or button "setmodeon"
+- off (full close), to be set by hkrmode (1) or button "setmodeoff"
 - boost (full open for limited time), detected by feedback boostactive, can be set by boostactive (false->true)
 - windowopen (full closed for defined time), detected by feedback windowopenactiv, can be set be windowopenactiv (false->true)
 - holiday (temp control), detected by holidayactive
@@ -128,11 +128,11 @@ The datapoints are created on the basis of the returned values of the Fritz AHA 
 | tsoll                      | number  |    x     | target temperature in °C                      |         | DECT3x0 |         |         |         |        |         |
 | komfort                    | number  |    -     | comfort temperature in °C                     |         | DECT3x0 |         |         |         |        |         |
 | absenk                     | number  |    -     | night temperature in °C                       |         | DECT3x0 |         |         |         |        |         |
-| **hkrmode**                | array   |    x     | 0=AUTO/1=OFF/2=ON state of thermostat         |         | DECT3x0 |         |         |         |        |         |
+| **hkrmode**                | number  |    x     | 0=AUTO/1=OFF/2=ON state of thermostat         |         | DECT3x0 |         |         |         |        |         |
 | **lasttarget**             | number  |    -     | last target temperature in °C                 |         | DECT3x0 |         |         |         |        |         |
 | errorcode                  | number  |    -     | errorcode                                     |         | DECT3x0 |         |         |         |        |         |
-| **operationList**          | number  |    -     | list of possible modes                        |         | DECT3x0 |         |         |         |        |         |
-| **operationMode**          | number  |    -     | actual mode                                   |         | DECT3x0 |         |         |         |        |         |
+| **operationlist**          | string  |    -     | list of possible modes                        |         | DECT3x0 |         |         |         |        |         |
+| **operationmode**          | string  |    -     | actual mode                                   |         | DECT3x0 |         |         |         |        |         |
 | _windowopenendtime_        | time    |    -     | time when open window status ends             |         | DECT3x0 |         |         |         |        |         |
 | _windowopenactiv_          | boolean |    x     | status and cmd of window open detection       |         | DECT3x0 |         |         |         |        |         |
 | **windowopenactivtime**    | number  |    x     | time (minutes) when activation of window open |         | DECT3x0 |         |         |         |        |         |
@@ -140,10 +140,10 @@ The datapoints are created on the basis of the returned values of the Fritz AHA 
 | _boostactiveendtime_       | time    |    -     | time when boost status ends                   |         | DECT3x0 |         |         |         |        |         |
 | **boostactivtime**         | number  |    x     | time (minutes) when activation of boost       |         | DECT3x0 |         |         |         |        |         |
 | **adaptiveHeatingRunning** | boolean |    -     | adaptive heating status                       |         | DECT3x0 |         |         |         |        |         |
-| **adaptiveHeatingActive**  | boolean |    x     | adaptive heating cmd                          |         | DECT3x0 |         |         |         |        |         |
-| **setmodeauto**            | number  |    x     | set Auto                                      |         | DECT3x0 |         |         |         |        |         |
-| **setmodeon**              | number  |    x     | set On                                        |         | DECT3x0 |         |         |         |        |         |
-| **setmodeoff**             | number  |    x     | set Off                                       |         | DECT3x0 |         |         |         |        |         |
+| **adaptiveHeatingActive**  | boolean |    -     | adaptive heating status                       |         | DECT3x0 |         |         |         |        |         |
+| **setmodeauto**            | boolean |    x     | set Auto                                      |         | DECT3x0 |         |         |         |        |         |
+| **setmodeon**              | boolean |    x     | set On                                        |         | DECT3x0 |         |         |         |        |         |
+| **setmodeoff**             | boolean |    x     | set Off                                       |         | DECT3x0 |         |         |         |        |         |
 | _summeractive_             | boolean |    -     | summer program status                         |         | DECT3x0 |         |         |         |        |         |
 | _holidayactive_            | boolean |    -     | holiday program status                        |         | DECT3x0 |         |         |         |        |         |
 | _tchange_                  | number  |    -     | temp with next change in °C                   |         | DECT3x0 |         |         |         |        |         |
@@ -151,16 +151,16 @@ The datapoints are created on the basis of the returned values of the Fritz AHA 
 | supported_modes            | number  |    -     | supported colormodes                          |         |         |         |         | DECT500 |        |         |
 | _fullcolorsupport_         | boolean |    -     | fullcolorsupport                              |         |         |         |         | DECT500 |        |         |
 | _mapped_                   | boolean |    -     | indication mapped                             |         |         |         |         | DECT500 |        |         |
-| _unmapped_hue_             | number  |    -     | unmapped hue value                            |         |         |         |         | DECT500 |        |         |
-| _unmapped_saturation_      | number  |    -     | unmapped saturation value                     |         |         |         |         | DECT500 |        |         |
+| _unmapped_hue_             | number  |    x     | unmapped hue value                            |         |         |         |         | DECT500 |        |         |
+| _unmapped_saturation_      | number  |    x     | unmapped saturation value                     |         |         |         |         | DECT500 |        |         |
 | current_mode               | number  |    -     | actual colormode                              |         |         |         |         | DECT500 |        |         |
 | level                      | number  |    x     | level 0-255                                   |         |         |         |         | DECT500 | Blinds |         |
 | levelpercentage            | number  |    x     | level 0-100 %                                 |         |         |         |         | DECT500 | Blinds |         |
 | hue                        | number  |    x     | color 0-359                                   |         |         |         |         | DECT500 |        |         |
-| saturation                 | number  |    x     | saturation 0-100                              |         |         |         |         | DECT500 |        |         |
+| saturation                 | number  |    x     | saturation 0-255                              |         |         |         |         | DECT500 |        |         |
 | temperature                | number  |    x     | color temperature (white mode)                |         |         |         |         | DECT500 |        |         |
 | lastpressedtimestamp       | time    |    -     | timestamp                                     |         |         | DECT400 | DECT440 |         |        | Contact |
-| **blindsopen**             | booelan |    x     | target open                                   |         |         |         |         |         | Blinds |         |
+| **blindsopen**             | boolean |    x     | target open                                   |         |         |         |         |         | Blinds |         |
 | **blindsclose**            | boolean |    x     | target close                                  |         |         |         |         |         | Blinds |         |
 | **blindsstop**             | boolean |    x     | target stop                                   |         |         |         |         |         | Blinds |         |
 | lastalertchgtimestamp      | time    |    -     | timestamp                                     |         |         |         |         |         | Blinds |         |
@@ -226,6 +226,10 @@ sendTo('fritzdect.0', 'update', null, e => {
 });
 ```
 
+### Diagnostic replies
+
+For compatibility, the legacy AHA `devices` callback returns XML in `error` even on success. In REST mode, `devices` returns JSON text in `result`. Check the configured mode before parsing these replies. The manual `update` command returns `result: true` on success in both modes.
+
 ## API limitations
 
 - Boost and WindowOpen can only be set for the next 24h. time=0 is cancelling the command
@@ -260,6 +264,10 @@ These devices are split into a device and an unit (the function itself). The dev
 - For blinds, use `blindAlertActive`, `blindObstacle`, `blindOverheat` and `blindAlertMask` to distinguish alarms. AHA supplies a bit mask. REST reports named alerts. Unknown data is represented by `null`. The legacy `state` keeps its previous behavior.
 
 ## Changelog
+
+### 2.7.0-rest.13 (local preview)
+
+- Reconcile presence and writable controls after restarts, outages and capability changes. Combine consecutive queued thermostat set points. Failed commands return a state with quality 65 without retrying the write. A saved schedule for the same UID carries quality 64 when the configuration read fails.
 
 ### 2.7.0-rest.12 (local preview)
 
