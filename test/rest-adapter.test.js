@@ -416,4 +416,91 @@ describe('REST mode in main.js', () => {
         await change(root + 'boostactive', false);
         assert.equal(val('boostEndTimeUnix'), null);
     });
+    it('does not replace AHA blind mode with the last blind action or treat a closed contact as open', async () => {
+        const { adapter, overview, objects, states } = await setup();
+        const devices = ['aha', 'preview', 'new'].map(ain => ({
+            ain,
+            UID: ain,
+            isConnected: true,
+            interfaces: {
+                blindInterface: { state: 'valid', blindAction: 'moveDown' },
+                alertInterface: { state: 'valid', alerts: ['closed'] },
+            },
+        }));
+        Object.assign(overview, { units: devices });
+        states.set('DECT_aha.mode', { val: 'manuell', ack: true });
+        objects.set('DECT_aha.mode', { common: { name: 'Blind Mode', role: 'info' } });
+        objects.set('DECT_preview.mode', { common: { name: 'mode', role: 'text' } });
+        await adapter.update();
+        assert.equal(states.get('DECT_aha.mode').val, 'manuell');
+        assert.equal(states.get('DECT_preview.mode').val, 'moveDown');
+        assert.ok(!states.has('DECT_new.mode'));
+        for (const { ain } of devices) {
+            assert.equal(objects.get('DECT_' + ain).common.role, 'blinds');
+            assert.equal(states.get('DECT_' + ain + '.blindAction').val, 'moveDown');
+            assert.equal(states.get('DECT_' + ain + '.state').val, false);
+        }
+        devices[0].interfaces.alertInterface.alerts = ['open'];
+        await adapter.update();
+        assert.equal(states.get('DECT_aha.state').val, true);
+    });
+    it('retains the AHA control paths and types for a thermostat, group, blind, template and routine', async () => {
+        const { adapter, objects, overview, unit, f, requests } = await setup();
+        const group = {
+            ...unit,
+            isGroupUnit: true,
+            UID: 'grp 1',
+            ain: 'grp 1',
+            unitType: 'thermostatGroup',
+            interfaces: { thermostatInterface: unit.interfaces.thermostatInterface },
+        };
+        const blind = {
+            UID: '01234 0000002-1',
+            ain: '01234 0000002-1',
+            isConnected: true,
+            interfaces: {
+                levelControlInterface: { state: 'valid', level: 50 },
+                blindInterface: { state: 'valid', blindAction: 'stop' },
+            },
+        };
+        Object.assign(overview, {
+            units: [unit, group, blind],
+            groups: [{ unitUid: group.UID, memberUnitUids: [unit.UID] }],
+        });
+        f.mock.mockImplementation(async (url, options) => {
+            assert.equal(options.method, 'GET');
+            if (url.pathname.endsWith('/overview')) return Response.json(overview);
+            return Response.json({
+                UID: decodeURIComponent(url.pathname.split('/').pop()),
+                interfaces: {
+                    thermostatInterface: {
+                        adaptiveHeatingModeEnabled: true,
+                        temperatureOffset: { sensorMode: 'internal', internalOffset: 1 },
+                    },
+                },
+            });
+        });
+        await adapter.update();
+        const controls = (prefix, numbers, booleans) => {
+            for (const dp of [...numbers, ...booleans]) {
+                const meta = objects.get(prefix + '.' + dp).common;
+                assert.equal(meta.type, numbers.includes(dp) ? 'number' : 'boolean', dp);
+                assert.equal(meta.write, true, dp);
+            }
+        };
+        for (const channel of [root.slice(0, -1), 'DECT_grp1']) {
+            assert.equal(objects.get(channel).common.role, 'thermo.heat');
+            controls(
+                channel,
+                ['tsoll', 'hkrmode', 'boostactivetime', 'windowopenactivetime'],
+                ['setmodeauto', 'setmodeoff', 'setmodeon', 'boostactive', 'windowopenactiv'],
+            );
+        }
+        assert.equal(objects.has('DECT_grp1.offsetSet'), false);
+        assert.equal(objects.get('DECT_grp1.adaptiveHeatingActive').common.write, false);
+        controls('DECT_012340000002-1', ['level', 'levelpercentage'], ['blindsopen', 'blindsclose', 'blindsstop']);
+        controls('template_tmp1', [], ['toggle']);
+        controls('routine_trg1', [], ['active']);
+        assert.ok(requests.every(r => r.method === 'GET'));
+    });
 });

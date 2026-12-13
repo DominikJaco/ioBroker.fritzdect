@@ -265,6 +265,10 @@ These devices are split into a device and an unit (the function itself). The dev
 
 - new IKEA lamp commands issue #625
 
+### 2.7.0-rest.10 (local preview)
+
+- Audit AHA control paths and types, align channel roles, preserve blind operating modes and handle closed contacts. See the [German compatibility report](./docs/de/rest-kompatibilitaet.md).
+
 ### 2.7.0-rest.9 (local preview)
 
 - Expose lamp modes and presets, button event times, meter directions, individual measurement times and smart meter status (#625, #708, #315, #639).

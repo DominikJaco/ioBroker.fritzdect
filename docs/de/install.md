@@ -172,6 +172,10 @@ Fehlende Angaben sind `null`. Die nächsten Änderungen stammen aus der Übersic
 - Für `avmMeter` und `avmMeterFeedIn` unterscheidet `meterDirection` Bezug (`supply`) und Einspeisung (`feedIn`). `lastInfoTimePower`, `lastInfoTimeVoltage`, `lastInfoTimeCurrent` und `lastInfoTimeEnergy` geben je Messgröße die gemeldete Zeit in Unix-Sekunden an. `multimeterState` beschreibt den Zustand der Messschnittstelle.
 - Bei einer Smartmeter-Schnittstelle zeigen `smartmeterInterfaceState` und `smartmeterState` (JSON-Liste) den Zustand und die gemeldeten Hinweise. Die Seriennummer des Zählers wird nicht als Datenpunkt angelegt.
 
+### Abgleich mit AHA
+
+Der [Kompatibilitätsbericht](rest-kompatibilitaet.md) beschreibt den Abgleich zweier Instanzen und die Unterschiede nach Gerätetyp. Bei Rollläden zeigt `blindAction` die letzte Bewegung. Ein vorhandener AHA-Datenpunkt `mode` behält seine bisherige Bedeutung.
+
 ## Geräte über REST abrufen (Diagnose im AHA-Modus)
 
 1. Die Instanz mit den gespeicherten FRITZ!Box-Zugangsdaten starten und die Anmeldung abwarten.

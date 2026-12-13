@@ -1,8 +1,21 @@
 {
     "common": {
         "name": "fritzdect",
-        "version": "2.7.0-rest.9",
+        "version": "2.7.0-rest.10",
         "news": {
+            "2.7.0-rest.10": {
+                "en": "Check AHA compatibility and separate blind movement from operating mode.",
+                "de": "AHA-Kompatibilität prüfen und Rollladenbewegung getrennt von der Betriebsart anzeigen.",
+                "ru": "Проверка совместимости с AHA и разделение движения жалюзи и режима работы.",
+                "pt": "Verificar compatibilidade AHA e separar o movimento das persianas do modo de operação.",
+                "nl": "AHA-compatibiliteit controleren en beweging van rolluiken apart weergeven.",
+                "fr": "Vérifier la compatibilité AHA et distinguer le mouvement des volets du mode de fonctionnement.",
+                "it": "Verifica della compatibilità AHA e separazione del movimento delle tapparelle dalla modalità operativa.",
+                "es": "Verificar la compatibilidad AHA y separar el movimiento de las persianas del modo de funcionamiento.",
+                "pl": "Sprawdzono zgodność z AHA i oddzielono ruch rolet od trybu pracy.",
+                "uk": "Перевірка сумісності AHA та розділення руху жалюзі й режиму роботи.",
+                "zh-cn": "检查 AHA 兼容性，分开显示卷帘动作和运行模式。"
+            },
             "2.7.0-rest.9": {
                 "en": "Add light modes, button timestamps and energy meter status.",
                 "de": "Lichtmodi, Tasterzeitpunkte und Zählerstatus ergänzen.",
