@@ -137,6 +137,10 @@ Bestandswerte bleiben unverändert und können veralten. Für Skripte, die diese
 aktiv lassen. Die Diagnoseausgaben im REST-Modus verwenden JSON. Die Vorlage meldet ihre AIN in
 `template.lasttemplate` zurück.
 
+### Rückmeldungen nach Schaltbefehlen
+
+Nach erfolgreichem Schalten verwirft der Adapter höchstens eine abweichende erste Rückmeldung innerhalb von fünf Sekunden. Eine schnelle manuelle Gegenänderung kann daher erst mit dem nächsten Abruf sichtbar werden. Für Lampen bekommt `levelpercentage` die Rolle `level.dimmer`. Rollläden behalten `level`. Bei ausgeschalteten oder dauerhaft geöffneten Temperaturvorgaben zeigen `komfort`, `absenk` und `tchange` jeweils `null` an.
+
 ## Geräte über REST abrufen (Diagnose im AHA-Modus)
 
 1. Die Instanz mit den gespeicherten FRITZ!Box-Zugangsdaten starten und die Anmeldung abwarten.

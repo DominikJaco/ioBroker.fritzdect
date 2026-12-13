@@ -76,6 +76,8 @@ const setup = async (config = {}) => {
         },
         log: { info() {}, debug() {}, warn: msg => warnings.push(msg), error: msg => warnings.push(msg) },
         getForeignObjectAsync: async () => ({ common: {} }),
+        getObjectAsync: async id => objects.get(id),
+        extendObjectAsync: async (id, patch) => Object.assign(objects.get(id).common, patch.common),
         setObjectNotExistsAsync: async (id, obj) => {
             if (!objects.has(id)) objects.set(id, obj);
         },
@@ -215,5 +217,74 @@ describe('REST mode in main.js', () => {
         assert.equal(states.get('info.connection').val, false);
         assert.equal(replies[0].result, false);
         assert.deepEqual(warnings, ['REST: HTTP 500', 'REST: HTTP 500']);
+    });
+    it('normalizes legacy lasttarget values on polls and commands (#322)', async () => {
+        const { adapter, states, unit, change } = await setup();
+        states.set(root + 'lasttarget', { val: '20.5', ack: true });
+        Object.assign(unit.interfaces.thermostatInterface, { setPointTemperature: { mode: 'on' } });
+        await adapter.update();
+        assert.equal(states.get(root + 'tsoll').val, 20.5);
+        await change(root + 'tsoll', 0);
+        assert.equal(states.get(root + 'tsoll').val, 20.5);
+        states.set(root + 'lasttarget', { val: 'bad', ack: true });
+        await adapter.update();
+        assert.equal(typeof states.get(root + 'tsoll').val, 'number');
+    });
+    it('clears obsolete temperatures when a preset switches off (#559)', async () => {
+        const { adapter, states, unit } = await setup();
+        const t = unit.interfaces.thermostatInterface;
+        for (const target of [{ mode: 'temperature', celsius: 22 }, { mode: 'off' }]) {
+            Object.assign(t, {
+                comfortTemperature: target,
+                reducedTemperature: target,
+                nextChange: { temperatureChange: target },
+            });
+            await adapter.update();
+            for (const dp of ['komfort', 'absenk', 'tchange'])
+                assert.equal(states.get(root + dp).val, target.celsius ?? null);
+        }
+    });
+    it('discards one immediate stale switch sample but accepts persistent changes (#308)', async () => {
+        const { adapter, states, unit, change } = await setup();
+        const sw = { state: 'valid', active: false };
+        Object.assign(unit.interfaces, { onOffInterface: sw });
+        await adapter.update();
+        await change(root + 'state', true);
+        await adapter.update();
+        assert.equal(states.get(root + 'state').val, true);
+        await adapter.update();
+        assert.equal(states.get(root + 'state').val, false);
+        await change(root + 'state', true);
+        sw.active = true;
+        await adapter.update();
+        sw.active = false;
+        await adapter.update();
+        assert.equal(states.get(root + 'state').val, false);
+    });
+    it('updates generic lamp roles once and leaves custom roles alone', async () => {
+        const { adapter, overview, objects } = await setup();
+        for (const [ain, role] of [
+            ['a', 'level'],
+            ['b', 'custom'],
+        ]) {
+            const id = 'DECT_' + ain + '.levelpercentage';
+            objects.set(id, { common: { role, name: 'kept' } });
+            Object.assign(overview, {
+                units: [
+                    ...overview.units,
+                    {
+                        UID: ain,
+                        ain,
+                        isConnected: true,
+                        interfaces: {
+                            colorControlInterface: { state: 'valid' },
+                            levelControlInterface: { state: 'valid', level: 50 },
+                        },
+                    },
+                ],
+            });
+            await adapter.update();
+            assert.deepEqual(objects.get(id).common, { name: 'kept', role: role === 'custom' ? role : 'level.dimmer' });
+        }
     });
 });

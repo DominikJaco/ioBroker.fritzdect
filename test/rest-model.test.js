@@ -222,4 +222,18 @@ describe('REST controls', () => {
             ],
         );
     });
+    it('only marks the percentage of a light as a dimmer (#708)', () => {
+        for (const kind of ['colorControlInterface', 'blindInterface']) {
+            const ch = model({
+                UID: 'foo',
+                ain: '01234 0000002',
+                isConnected: true,
+                interfaces: { levelControlInterface: { state: 'valid', level: 50 }, [kind]: { state: 'valid' } },
+            });
+            const fields = fieldsFor(ch, {}, null);
+            assert.equal(fields.levelpercentage.role, kind === 'blindInterface' ? 'level' : 'level.dimmer');
+            assert.equal(fields.level.role, 'level');
+            assert.equal(fields.level.val, 128);
+        }
+    });
 });

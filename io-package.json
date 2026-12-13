@@ -1,8 +1,21 @@
 {
     "common": {
         "name": "fritzdect",
-        "version": "2.7.0-rest.4",
+        "version": "2.7.0-rest.5",
         "news": {
+            "2.7.0-rest.5": {
+                "en": "Fix REST thermostat values, switch feedback and lamp roles.",
+                "de": "REST-Thermostatwerte, Schaltrückmeldungen und Lampenrollen korrigiert.",
+                "ru": "Исправлены значения термостатов, состояния выключателей и роли ламп в REST.",
+                "pt": "Correções nos valores do termóstato, estados dos interruptores e funções das lâmpadas.",
+                "nl": "Thermostaatwaarden, schakelmeldingen en lamprollen gecorrigeerd.",
+                "fr": "Correction des valeurs du thermostat, des retours des interrupteurs et des rôles des lampes.",
+                "it": "Corretti valori del termostato, stati degli interruttori e ruoli delle lampade.",
+                "es": "Corrección de valores del termostato, estados de interruptores y roles de lámparas.",
+                "pl": "Poprawiono wartości termostatu, stany przełączników i role lamp.",
+                "uk": "Виправлено значення термостата, стани вимикачів і ролі ламп.",
+                "zh-cn": "修正温控器数值、开关反馈和灯具角色。"
+            },
             "2.7.0-rest.4": {
                 "en": "Add an interactive offset test for one thermostat with restoration and weekly schedule checks.",
                 "de": "Interaktiver Offset-Test für ein Thermostat mit Rücksetzung und Vergleich des Wochenplans.",

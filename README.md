@@ -265,6 +265,10 @@ These devices are split into a device and an unit (the function itself). The dev
 
 - new IKEA lamp commands issue #625
 
+### 2.7.0-rest.5 (local preview)
+
+- Normalize legacy thermostat targets (#322), clear inactive presets (#559), ignore one conflicting switch sample within five seconds (#308) and use the dimmer role for lamp percentages (#708).
+
 ### 2.7.0-rest.4 (local preview)
 
 - Add an optional interactive `--offset-test` for one ungrouped thermostat. Confirm with `TEST` to change the offset by 0.5 °C, read it back, attempt to restore the original value and compare the weekly schedule. Check the original value manually if interrupted.
