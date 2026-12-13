@@ -763,4 +763,26 @@ describe('REST mode in main.js', () => {
         await adapter.update();
         for (const dp of ['setmodeon', 'setmodeoff']) assert.equal(objects.get(root + dp).common.write, true);
     });
+    it('initializes REST duration settings as numbers without issuing device commands', async () => {
+        const { states, requests } = await setup({ fritz_boosttime: '0', fritz_windowtime: '15' });
+        assert.equal(states.get(root + 'boostactivetime').val, 0);
+        assert.equal(states.get(root + 'windowopenactivetime').val, 15);
+        assert.ok(requests.every(r => r.method === 'GET'));
+    });
+    it('converts saved string durations once and retains individual REST settings', async () => {
+        const states = new Map();
+        states.set(root + 'boostactivetime', { val: '12', ack: true });
+        states.set(root + 'windowopenactivetime', { val: 'bad', ack: true });
+        const { adapter, change, requests } = await setup(
+            { fritz_boosttime: '5', fritz_windowtime: '10' },
+            new Map(),
+            states,
+        );
+        assert.deepEqual(states.get(root + 'boostactivetime'), { val: 12, ack: true, q: 0 });
+        assert.equal(states.get(root + 'windowopenactivetime').val, 10);
+        await change(root + 'windowopenactivetime', 20);
+        await adapter.update();
+        assert.equal(states.get(root + 'windowopenactivetime').val, 20);
+        assert.ok(requests.every(r => r.method === 'GET'));
+    });
 });

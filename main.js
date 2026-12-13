@@ -25,6 +25,7 @@ let Fritz;
 const parser = require('./lib/xml2json.js');
 const { publishAhaBlindAlerts } = require('./lib/blind-alerts');
 const { restoreAhaControls } = require('./lib/rest-objects');
+const { durationMinutes } = require('./lib/thermostat-duration');
 const { createRestAdapter } = require('./lib/rest-adapter');
 const { getRestDevices, RestDeviceError } = require('./lib/rest-devices.js');
 
@@ -145,8 +146,6 @@ class Fritzdect extends utils.Adapter {
         };
         this.systemConfig = {};
         this.fritz = null;
-        this.boosttime = 5;
-        this.windowtime = 5;
         this.tsolldefault = 23;
         this.updatePromise = null;
         this.updateTimer = undefined;
@@ -171,8 +170,8 @@ class Fritzdect extends utils.Adapter {
             this.settings.Url = this.config.fritz_ip;
             //this.settings.options = this.config.fritz_options;
             this.settings.intervall = this.config.fritz_interval;
-            this.settings.boosttime = this.boosttime = this.config.fritz_boosttime;
-            this.settings.windowtime = this.windowtime = this.config.fritz_windowtime;
+            this.settings.boosttime = durationMinutes(this.config.fritz_boosttime);
+            this.settings.windowtime = durationMinutes(this.config.fritz_windowtime);
             this.settings.tsolldefault = this.tsolldefault = numericTarget(
                 this.config.fritz_tsolldefault,
                 this.settings.tsolldefault,
@@ -3587,9 +3586,8 @@ class Fritzdect extends utils.Adapter {
                                             }
                                         },
                                     );
-                                    //preset to 5 min
                                     await this.setStateAsync(`DECT_${identifier}.boostactivetime`, {
-                                        val: this.boosttime || this.settings.boosttime,
+                                        val: this.settings.boosttime,
                                         ack: true,
                                     });
                                 } else if (key === 'boostactiveendtime') {
@@ -3639,9 +3637,8 @@ class Fritzdect extends utils.Adapter {
                                             }
                                         },
                                     );
-                                    //preset to 5 min
                                     await this.setStateAsync(`DECT_${identifier}.windowopenactivetime`, {
-                                        val: this.windowtime || this.settings.windowtime,
+                                        val: this.settings.windowtime,
                                         ack: true,
                                     });
                                 } else if (key === 'windowopenactiveendtime') {

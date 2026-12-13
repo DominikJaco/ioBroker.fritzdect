@@ -1,8 +1,21 @@
 {
     "common": {
         "name": "fritzdect",
-        "version": "2.7.0-rest.13",
+        "version": "2.7.0-rest.14",
         "news": {
+            "2.7.0-rest.14": {
+                "en": "Store boost and window-open durations as numbers",
+                "de": "Boost- und Fenster-offen-Dauer als Zahlen speichern",
+                "ru": "Сохранять длительность режимов Boost и открытого окна в виде чисел",
+                "pt": "Guardar as durações do modo Boost e da janela aberta como números",
+                "nl": "Duur van boost en open raam als getallen opslaan",
+                "fr": "Enregistrer les durées des modes Boost et fenêtre ouverte sous forme de nombres",
+                "it": "Salvare le durate delle modalità Boost e finestra aperta come numeri",
+                "es": "Guardar como números las duraciones de los modos Boost y ventana abierta",
+                "pl": "Zapis czasu trwania trybów Boost i otwartego okna w postaci liczb",
+                "uk": "Зберігати тривалість режимів Boost і відкритого вікна як числа",
+                "zh-cn": "将快速加热和开窗模式的持续时间保存为数值"
+            },
             "2.7.0-rest.13": {
                 "en": "Reconcile REST devices, flag failed commands and retain stale schedules",
                 "de": "REST-Geräte abgleichen, Schreibfehler kennzeichnen und alte Zeitpläne bei Lesefehlern erhalten",

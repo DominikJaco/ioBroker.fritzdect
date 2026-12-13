@@ -198,6 +198,10 @@ Bei aufeinanderfolgenden, noch wartenden `tsoll`-Befehlen für dasselbe Gerät w
 
 Bei der Diagnose über `sendTo` liefert `devices` im AHA-Modus die XML-Antwort wie bisher im Feld `error`. Im REST-Modus steht der JSON-Text bei Erfolg in `result`. Skripte sollten das Format passend zum Modus auswerten.
 
+### Boost und Fenster-offen-Dauer ab 2.7.0-rest.14
+
+Der Adapter liest die Minutenwerte für `boostactivetime` und `windowopenactivetime` beim Start auch aus älteren Texteinstellungen als Zahlen ein. Der gültige Bereich reicht von 0 bis 1440 Minuten. Bei fehlenden oder ungültigen Instanzeinstellungen gelten 5 Minuten. Im REST-Modus bleiben gültige bestätigte Werte je Gerät erhalten. Ungültige gespeicherte Werte werden durch die jeweilige Instanzeinstellung ersetzt. Die Umwandlung aktiviert keine Heizfunktion.
+
 ## Geräte über REST abrufen (Diagnose im AHA-Modus)
 
 1. Die Instanz mit den gespeicherten FRITZ!Box-Zugangsdaten starten und die Anmeldung abwarten.

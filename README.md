@@ -135,10 +135,10 @@ The datapoints are created on the basis of the returned values of the Fritz AHA 
 | **operationmode**          | string  |    -     | actual mode                                   |         | DECT3x0 |         |         |         |        |         |
 | _windowopenendtime_        | time    |    -     | time when open window status ends             |         | DECT3x0 |         |         |         |        |         |
 | _windowopenactiv_          | boolean |    x     | status and cmd of window open detection       |         | DECT3x0 |         |         |         |        |         |
-| **windowopenactivtime**    | number  |    x     | time (minutes) when activation of window open |         | DECT3x0 |         |         |         |        |         |
+| **windowopenactivetime**   | number  |    x     | time (minutes) when activation of window open |         | DECT3x0 |         |         |         |        |         |
 | _boostactive_              | boolean |    x     | boost mode active status and cmd              |         | DECT3x0 |         |         |         |        |         |
 | _boostactiveendtime_       | time    |    -     | time when boost status ends                   |         | DECT3x0 |         |         |         |        |         |
-| **boostactivtime**         | number  |    x     | time (minutes) when activation of boost       |         | DECT3x0 |         |         |         |        |         |
+| **boostactivetime**        | number  |    x     | time (minutes) when activation of boost       |         | DECT3x0 |         |         |         |        |         |
 | **adaptiveHeatingRunning** | boolean |    -     | adaptive heating status                       |         | DECT3x0 |         |         |         |        |         |
 | **adaptiveHeatingActive**  | boolean |    -     | adaptive heating status                       |         | DECT3x0 |         |         |         |        |         |
 | **setmodeauto**            | boolean |    x     | set Auto                                      |         | DECT3x0 |         |         |         |        |         |
@@ -264,6 +264,10 @@ These devices are split into a device and an unit (the function itself). The dev
 - For blinds, use `blindAlertActive`, `blindObstacle`, `blindOverheat` and `blindAlertMask` to distinguish alarms. AHA supplies a bit mask. REST reports named alerts. Unknown data is represented by `null`. The legacy `state` keeps its previous behavior.
 
 ## Changelog
+
+### 2.7.0-rest.14 (local preview)
+
+- Convert legacy text values for `boostactivetime` and `windowopenactivetime` to numeric minutes at startup in AHA and REST. Preserve valid per-device durations in REST mode.
 
 ### 2.7.0-rest.13 (local preview)
 
