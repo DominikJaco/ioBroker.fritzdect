@@ -19,7 +19,73 @@ Falls es Probleme gibt, dann eventuell erstmal ein kürzeres und einfaches PW ne
 * Wird das Polling Intervall auf 0 gesetzt, werden keine zyklischen Abfragen durchgeführt. Updates erfolgen dann ausschließlich auf Abruf (siehe Manuelles Update).
 
 
-## Geräte über REST abrufen (Testversion)
+## REST-Modus ab 2.7.0-rest.1
+
+Die Instanz verwendet standardmäßig weiterhin AHA. Der REST-Modus setzt eine Zentrale mit
+[Smart Home REST-API](https://fritz.support/resources/SmarthomeRestApiFRITZOS85.html) voraus.
+Der Funktionsumfang hängt von FRITZ!OS und den angemeldeten Geräten ab.
+
+### Vor dem Umschalten testen
+
+Im Projektordner mit Node.js ab Version 22 und installierten Abhängigkeiten jeweils die eigene Adresse einsetzen.
+Bei einem Gateway mit reiner Kennwortanmeldung den Benutzernamen weglassen.
+
+```bash
+node test/rest-live.js http://fritz.box BENUTZERNAME --overview
+node test/rest-live.js http://fritz.smartgateway --overview
+```
+
+Der Test fragt das Kennwort verdeckt ab. Nach der Anmeldung liest er die Übersicht und bei verbundenen
+Thermostaten die Konfiguration. Er sendet keine Gerätebefehle und meldet sich anschließend ab.
+Die Tabelle enthält weder Namen noch AINs. Ein fehlender Offset kann auf einen externen Fühler,
+fehlende Berechtigungen oder fehlende Unterstützung hinweisen.
+
+### Pro Instanz aktivieren und zurückwechseln
+
+1. In den Instanzeinstellungen die gewünschte Zentrale und die Zugangsdaten eintragen.
+2. **Smart Home REST-API verwenden (Testversion)** aktivieren und speichern.
+3. `info.connection` zeigt den letzten erfolgreichen Abruf der Übersicht. Bei einem Gerät zusätzlich
+   `present` und bei Temperatursensoren `temperatureState` prüfen. Ein alter Messwert kann bei Verbindungsverlust stehen bleiben.
+4. Zum Zurückwechseln den Haken entfernen und speichern. Für AHA ist wie bisher ein Benutzername erforderlich.
+   Bestehende Objekte bleiben erhalten. Nur im REST-Modus unterstützte Datenpunkte werden danach nicht mehr aktualisiert.
+
+Jede Instanz spricht nur ihre konfigurierte Zentrale an. Das gilt auch bei identischen AINs im Mesh.
+Die Geräte müssen für den Test nicht umgemeldet werden. Bei gruppierten Thermostaten kann sich ein
+Sollwertbefehl an ein Mitglied auf die gesamte Gruppe auswirken.
+
+Der Adapter liest beim Start einmal die Übersicht. Das Intervall in Sekunden steuert weitere Abfragen.
+Bei `0` bleibt die manuelle Nachricht `update` verfügbar. Je nach Ausstattung folgen einzelne Abrufe
+der Konfiguration für Temperaturfühler und der Statistiken für Strommessgeräte. Die Ausschlüsse für
+Statistiken, Vorlagen und Routinen gelten auch im REST-Modus. Bei Verbindungsfehlern wechselt der Adapter
+weder zu AHA noch zu einer anderen Zentrale. Schreibbefehle werden nach einem Fehler nicht wiederholt.
+
+### Datenpunkte und Grenzen
+
+Die bisherigen Pfade `DECT_<AIN>`, `template_<AIN>` und `routine_<AIN>` verwenden die AIN ohne Leerzeichen.
+Für Anfragen verwendet der Adapter die vollständige UID der jeweiligen Einheit.
+
+| Datenpunkt | Bedeutung im REST-Modus |
+| --- | --- |
+| `restUid` | Kennung der Einheit, Vorlage oder Routine |
+| `isDeviceSubscribedLocally` | Lokale Anmeldung laut Zentrale, sofern gemeldet |
+| `lastConnectionTime` | Beginn des aktuellen Verbindungsstatus in Unix-Sekunden |
+| `lastInfoTime` | Zeitpunkt der letzten Temperaturmeldung in Unix-Sekunden. Fehlende Zeiten bleiben `null`. |
+| `offset` | Gemeldete Temperaturkorrektur in °C, nur lesbar |
+| `offsetSet` | Bei internem Sensor von −5 bis +5 °C in 0,5-°C-Schritten. Der Adapter liest den Wert nach dem Schreiben zurück. |
+| `memberUnitUids` | Liste der Gruppenmitglieder als JSON |
+| `levelpercentage` und `level` | 0 bis 100 Prozent und umgerechneter Wert von 0 bis 255. Rundungen sind möglich. |
+
+Das Setzen des Offsets übermittelt nur das Feld `temperatureOffset`. Der Adapter ändert weder den Sensormodus
+eines externen Fühlers noch überträgt er Wochenpläne. Er quittiert reguläre Schaltbefehle nach erfolgreicher
+REST-Antwort. Die nächste Abfrage liefert den tatsächlichen Gerätestatus.
+
+Die REST-Übersicht liefert keine verlässliche Entsprechung für numerische AHA-IDs, `masterdeviceid`,
+`members`, `txbusy`, `synchronized` oder die Zeitstempel `datatime*` der AHA-Statistiken. Solche
+Bestandswerte bleiben unverändert und können veralten. Für Skripte, die diese Felder benötigen, AHA
+aktiv lassen. Die Diagnoseausgaben im REST-Modus verwenden JSON. Die Vorlage meldet ihre AIN in
+`template.lasttemplate` zurück.
+
+## Geräte über REST abrufen (Diagnose im AHA-Modus)
 
 1. Die Instanz mit den gespeicherten FRITZ!Box-Zugangsdaten starten und die Anmeldung abwarten.
 2. In den Instanzeinstellungen unter **FritzBox Adapter Debuggen** auf **Geräte über REST** klicken.
@@ -74,7 +140,7 @@ Nach einigen Minuten erneut abrufen. Bei gleicher Sensormenge bleibt die Sortier
 Steigt `lastInfoTime` bei gleichem `celsius`, hat die Box die Meldezeit trotz gleichbleibendem angezeigten Wert aktualisiert.
 Ein unveränderter Zeitstempel bei zwei Abrufen allein erlaubt noch keinen Rückschluss auf das Meldeintervall.
 
-## Adapter Start
+## Adapter Start im AHA-Modus
 
 mit dem Start des Adapters wird folgendes getan:
 * die FW der Fritzbox wird abgefragt und im log geschrieben (manche Fritzboxen antworten darauf nicht und dies erzeugt ein Fehler).

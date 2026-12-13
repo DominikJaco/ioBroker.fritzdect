@@ -265,6 +265,12 @@ These devices are split into a device and an unit (the function itself). The dev
 
 - new IKEA lamp commands issue #625
 
+### 2.7.0-rest.1 (local preview)
+
+- Enable **Use Smart Home REST API (preview)** per instance for discovery, polling, controls and diagnostics. AHA remains the default. No automatic fallback or change of host occurs.
+- REST uses the existing AIN-based channels for thermostats, groups, blinds, switches, lights, sensors, meter statistics, templates and routines. REST-only states include `restUid`, `lastInfoTime`, `lastConnectionTime` and `offsetSet` for compatible thermostats.
+- Test the new client without sending control commands with `node test/rest-live.js http://fritz.box USER --overview`. Omit USER for password-only gateways. See the [German guide](./docs/de/install.md) for limitations and rollback.
+
 ### 2.7.0-rest.0 (local preview)
 
 - Use **REST devices** in the adapter's debugging section to query the physical devices once with the current session.

@@ -1,8 +1,21 @@
 {
     "common": {
         "name": "fritzdect",
-        "version": "2.7.0-rest.0",
+        "version": "2.7.0-rest.1",
         "news": {
+            "2.7.0-rest.1": {
+                "en": "Optional REST mode for polling, controls and thermostat offsets. AHA remains the default.",
+                "de": "Optionaler REST-Modus für Abfragen, Steuerung und Thermostat-Offsets. AHA bleibt Standard.",
+                "ru": "Режим REST для опроса, управления и коррекции температуры. По умолчанию используется AHA.",
+                "pt": "Modo REST opcional para consultas, controlo e ajuste dos termóstatos. AHA continua a ser o padrão.",
+                "nl": "Optionele REST-modus voor uitlezen, bediening en temperatuurcorrectie. AHA blijft standaard.",
+                "fr": "Mode REST facultatif pour la lecture, les commandes et la correction de température. AHA reste le mode par défaut.",
+                "it": "Modalità REST opzionale per letture, comandi e correzione della temperatura. AHA resta predefinito.",
+                "es": "Modo REST opcional para consultas, control y ajuste de temperatura. AHA sigue siendo el modo predeterminado.",
+                "pl": "Opcjonalny tryb REST do odczytu, sterowania i korekty temperatury. Domyślnie działa AHA.",
+                "uk": "Додатковий режим REST для опитування, керування та корекції температури. Типовим залишається AHA.",
+                "zh-cn": "新增可选 REST 模式，支持轮询、控制和温度校准。默认仍使用 AHA。"
+            },
             "2.7.0-rest.0": {
                 "en": "Read the device list via REST on demand in Admin.",
                 "de": "Geräteliste in der Admin-Oberfläche bei Bedarf über REST abrufen.",

@@ -1,6 +1,6 @@
 {
   "name": "iobroker.fritzdect",
-  "version": "2.7.0-rest.0",
+  "version": "2.7.0-rest.1",
   "description": "ioBroker fritzbox DECT Adapter",
   "author": {
     "name": "foxthefox",
@@ -49,6 +49,7 @@
     "admin{,/!(src)/**}/*.{html,css,png,svg,jpg,js}",
     "docs/",
     "lib/",
+    "test/rest-live.js",
     "io-package.json",
     "LICENSE",
     "main.js"
