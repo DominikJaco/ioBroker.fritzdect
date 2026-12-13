@@ -1,8 +1,21 @@
 {
     "common": {
         "name": "fritzdect",
-        "version": "2.7.0-rest.6",
+        "version": "2.7.0-rest.7",
         "news": {
+            "2.7.0-rest.7": {
+                "en": "Read thermostat schedules and next changes via REST.",
+                "de": "Thermostat-Wochenpläne und nächste Änderungen über REST lesen.",
+                "ru": "Чтение расписаний термостатов и следующих изменений по REST.",
+                "pt": "Leitura dos horários dos termóstatos e próximas alterações por REST.",
+                "nl": "Thermostaatprogramma’s en volgende wijzigingen via REST uitlezen.",
+                "fr": "Lecture des programmes et prochains changements des thermostats via REST.",
+                "it": "Lettura dei programmi e delle prossime modifiche dei termostati tramite REST.",
+                "es": "Lectura de horarios y próximos cambios de termostatos por REST.",
+                "pl": "Odczyt harmonogramów i kolejnych zmian termostatów przez REST.",
+                "uk": "Читання розкладів термостатів і наступних змін через REST.",
+                "zh-cn": "通过 REST 读取温控器周计划及下次变更。"
+            },
             "2.7.0-rest.6": {
                 "en": "Monitor REST polling and delay repeated failed logins.",
                 "de": "REST-Abrufe überwachen und fehlgeschlagene Anmeldungen mit Wartezeit wiederholen.",

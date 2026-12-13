@@ -145,6 +145,20 @@ Nach erfolgreichem Schalten verwirft der Adapter höchstens eine abweichende ers
 
 `info.lastSuccessfulPoll` enthält den Zeitpunkt des letzten erfolgreichen REST-Abrufs in Unix-Millisekunden. `info.failedPolls` zählt aufeinanderfolgende fehlgeschlagene Übersichtsabrufe seit dem Start. Fehler einzelner optionaler Abfragen zählen separat. Automatische Abrufe protokollieren den ersten und jeden zehnten Fehlschlag. Nach einer fehlgeschlagenen Anmeldung wartet der Client vor einem neuen Versuch mindestens 1 bis 60 Sekunden mit steigender Wartezeit und beachtet längere Sperren der Zentrale. Der nächste Abruf nach Ablauf der Wartezeit versucht die Anmeldung erneut. Das Polling-Intervall bleibt unverändert. Schreibbefehle werden nie automatisch wiederholt.
 
+### Wochenplan und nächste Änderung
+
+Unter `DECT_<AIN>.timer` stehen nur lesbare Datenpunkte für Thermostate und Thermostatgruppen. Der Adapter überträgt keinen Zeitplan an die Zentrale und erstellt kein Backup.
+
+| Datenpunkt | Inhalt |
+| --- | --- |
+| `weekly` | JSON-Array aller gelieferten Schaltpunkte. `time` zählt Minuten seit Montag 00 Uhr. `[]` bedeutet leer. |
+| `mode` | Gemeldeter Zeitplanmodus |
+| `enabled` | `true` für `weekly`, `false` für `disabled` |
+| `nextChange` | Nächster gemeldeter Wechsel in Unix-Sekunden |
+| `nextTemperature` | Nächste gemeldete Temperatur in °C, sofern der Wechsel eine gültige Zeit und eine Temperatur hat |
+
+Fehlende Angaben sind `null`. Die nächsten Änderungen stammen aus der Übersicht und können auch ohne Berechtigung für die Konfiguration verfügbar sein. Der Zeitplan einer Gruppe steht gegebenenfalls nur bei der Gruppe. Bei einem Ausfall der gesamten Übersicht bleiben die zuletzt gelesenen Werte stehen. `info.connection` und `present` mitprüfen.
+
 ## Geräte über REST abrufen (Diagnose im AHA-Modus)
 
 1. Die Instanz mit den gespeicherten FRITZ!Box-Zugangsdaten starten und die Anmeldung abwarten.

@@ -307,4 +307,48 @@ describe('REST mode in main.js', () => {
         assert.equal(states.get('info.connection').val, true);
         assert.equal(states.get('info.failedPolls').val, 0);
     });
+    it('exposes read-only weekly plans, including groups, without writes or inferred switch times', async () => {
+        const { adapter, states, objects, overview, unit, change, f } = await setup();
+        const weekly = [
+            { time: 420, temperaturePreset: 'comfort' },
+            { time: 1320, temperaturePreset: 'reduced' },
+        ];
+        const timer = { timerMode: 'weekly', weekly };
+        Object.assign(unit, { isGroupUnit: true });
+        Object.assign(unit.interfaces.thermostatInterface, {
+            nextChange: { changeTime: 1800000000, temperatureChange: { mode: 'temperature', celsius: 21.5 } },
+        });
+        const methods = [];
+        f.mock.mockImplementation(async (url, opts) => {
+            methods.push(opts.method);
+            return Response.json(url.pathname.endsWith('/overview') ? overview : { UID: unit.UID, timer });
+        });
+        await adapter.update();
+        const path = root + 'timer.';
+        for (const [dp, val] of Object.entries({
+            weekly: JSON.stringify(weekly),
+            mode: 'weekly',
+            enabled: true,
+            nextChange: 1800000000,
+            nextTemperature: 21.5,
+        })) {
+            assert.equal(states.get(path + dp).val, val);
+            assert.equal(objects.get(path + dp).common.write, false);
+            await change(path + dp, val);
+        }
+        await change(root + 'offsetSet', 1);
+        assert.deepEqual(methods, ['GET', 'GET']);
+        timer.timerMode = 'disabled';
+        timer.weekly = [];
+        Object.assign(unit.interfaces.thermostatInterface, { nextChange: { changeTime: null } });
+        await adapter.update();
+        assert.equal(states.get(path + 'enabled').val, false);
+        assert.equal(states.get(path + 'weekly').val, '[]');
+        assert.equal(states.get(path + 'nextChange').val, null);
+        assert.equal(states.get(path + 'nextTemperature').val, null);
+        unit.isConnected = false;
+        await adapter.update();
+        assert.equal(states.get(path + 'weekly').val, null);
+        assert.equal(states.get(path + 'enabled').val, null);
+    });
 });

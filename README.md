@@ -265,6 +265,10 @@ These devices are split into a device and an unit (the function itself). The dev
 
 - new IKEA lamp commands issue #625
 
+### 2.7.0-rest.7 (local preview)
+
+- Expose read-only thermostat schedules and next changes for individual units and groups (#798).
+
 ### 2.7.0-rest.6 (local preview)
 
 - Count failed REST polls, record the last successful poll, limit automatic warnings and respect login block times on both challenge and response (#844, #853).
