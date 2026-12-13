@@ -3,7 +3,7 @@
 const assert = require('node:assert/strict');
 const { mock } = require('node:test');
 const { describe, it, afterEach } = require('mocha');
-const { parseArguments, createClient } = require('./rest-live');
+const { parseArguments, createClient, overviewRows } = require('./rest-live');
 
 const origin = 'http://gateway.example';
 
@@ -21,6 +21,37 @@ describe('REST live test login', () => {
         assert.throws(() => parseArguments([origin, '--unknown']));
     });
 
+    it('checks the new session mapping without control requests or identifiers', async () => {
+        assert.ok(parseArguments([origin, '--overview']).overview);
+        const unit = {
+            name: 'private',
+            ain: '01234 1234567',
+            UID: 'unit-id',
+            unitType: 'avmThermostat',
+            isConnected: true,
+            interfaces: {
+                thermostatInterface: { state: 'valid', setPointTemperature: { mode: 'temperature', celsius: 22 } },
+            },
+        };
+        const requests = [];
+        const rows = await overviewRows({
+            api: async (...args) => {
+                requests.push(args);
+                return args[0] === 'overview'
+                    ? { devices: [], units: [unit] }
+                    : {
+                          UID: unit.UID,
+                          interfaces: {
+                              thermostatInterface: { temperatureOffset: { sensorMode: 'internal', internalOffset: 0 } },
+                          },
+                      };
+            },
+        });
+        assert.deepEqual(requests, [['overview'], ['configuration/units/unit-id']]);
+        assert.equal(rows[0].offset, 0);
+        assert.equal(rows[0].tsoll, 22);
+        assert.doesNotMatch(JSON.stringify(rows), /private|unit-id|01234/);
+    });
     it('retains the original login transport for named users', () => {
         const client = createClient(origin, 'user', 'test-only');
         assert.equal(client.username, 'user');

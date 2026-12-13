@@ -3,6 +3,9 @@
 const { createInterface } = require('node:readline/promises');
 const { Writable } = require('node:stream');
 const { parseArgs } = require('node:util');
+const { RestClient, safeMessage } = require('../lib/rest-client');
+const { channels, fieldsFor, online, configurationFields } = require('../lib/rest-model');
+const { readConfig } = require('../lib/rest-commands');
 const { Fritz } = require('fritzdect-aha-nodejs');
 const { getRestDevices, getRestTemperatures, RestDeviceError } = require('../lib/rest-devices');
 
@@ -35,14 +38,15 @@ function createClient(origin, username, password) {
 function parseArguments(args) {
     const { positionals, values } = parseArgs({
         args,
-        options: { temperatures: { type: 'boolean', default: false } },
+        options: { temperatures: { type: 'boolean', default: false }, overview: { type: 'boolean' } },
         allowPositionals: true,
     });
     if (positionals.length < 1 || positionals.length > 2) {
         throw new Error('Expected URL and optional username');
     }
     const [url, username = ''] = positionals;
-    return { url, username, temperatures: values.temperatures };
+    if (values.overview && values.temperatures) throw new Error('Choose a single mode');
+    return { url, username, temperatures: values.temperatures, ...(values.overview ? { overview: true } : {}) };
 }
 
 async function readPassword() {
@@ -89,11 +93,55 @@ function temperatureRows(devices, readings, now = Date.now()) {
         });
 }
 
+// Exercise the actual adapter session and mapping with GET requests only.
+// No device or user identifiers are included in the output.
+async function overviewRows(client) {
+    const settings = { tsolldefault: 23, exclude_routines: true, exclude_templates: true };
+    const overview = await client.api('overview');
+    const rows = [];
+    for (const ch of channels(overview, settings).values()) {
+        const fields = fieldsFor(ch, settings, undefined);
+        let offset;
+        if (online(ch) && !ch.item.isGroupUnit && ch.item.interfaces?.thermostatInterface?.state === 'valid') {
+            try {
+                const config = await readConfig(path => client.api(path), ch);
+                offset = configurationFields(config, true).offsetSet?.val ?? '–';
+            } catch (error) {
+                offset = safeMessage(error);
+            }
+        }
+        rows.push({
+            model: ch.device?.productName ?? ch.item.unitType,
+            online: fields.present.val,
+            celsius: fields.celsius?.val,
+            tsoll: fields.tsoll?.val,
+            lastInfoTime: fields.lastInfoTime?.val,
+            offset,
+            levelpercentage: fields.levelpercentage?.val,
+        });
+    }
+    return rows;
+}
+
 async function run(args) {
-    const { url, username, temperatures } = parseArguments(args);
+    const { url, username, temperatures, overview } = parseArguments(args);
     const target = new URL(url);
     if (!['http:', 'https:'].includes(target.protocol) || target.username || target.password) {
         throw new Error('Invalid URL');
+    }
+    if (overview) {
+        const rest = new RestClient({ Url: target.origin, Username: username, Password: await readPassword() });
+        try {
+            const rows = await overviewRows(rest);
+            console.log(`REST – ${rows.length} Einheiten, ${rows.filter(row => row.online).length} verbunden`);
+            console.table(rows);
+        } catch (error) {
+            throw new RestDeviceError(safeMessage(error));
+        } finally {
+            await rest.logout().catch(() => console.error('Abmeldung konnte nicht bestätigt werden.'));
+            rest.stop();
+        }
+        return;
     }
     const client = createClient(target.origin, username, await readPassword());
     // fritzdect-aha-nodejs 2.1.12 logs the session ID even with debugging disabled.
@@ -148,4 +196,4 @@ if (require.main === module) {
     });
 }
 
-module.exports = { temperatureRows, parseArguments, createClient };
+module.exports = { temperatureRows, parseArguments, createClient, overviewRows };

@@ -60,6 +60,22 @@ describe('REST session', () => {
         assert.equal(safeMessage(new Error('secret')), 'REST request failed');
         await client.api('overview/units/x', 'PUT', {});
     });
+    it('keeps the session on optional configuration denial and logs out without a SID in the URL', async () => {
+        const { client, calls } = setup(
+            challenge,
+            session,
+            new Response(null, { status: 403 }),
+            '{}',
+            '<SID>0000000000000000</SID>',
+        );
+        await assert.rejects(client.api('configuration/units/unit'), /403/);
+        await client.api('overview');
+        await client.logout();
+        assert.equal(calls.length, 5);
+        assert.equal(calls[4].url.search, '?version=2');
+        assert.equal(calls[4].options.body.get('logout'), '1');
+        assert.equal(client.sid, '');
+    });
     it('honors block time and refuses an invalid SID', async () => {
         const { client, calls } = setup('<BlockTime>120</BlockTime>');
         await assert.rejects(client.api('overview'), /blocked/);
