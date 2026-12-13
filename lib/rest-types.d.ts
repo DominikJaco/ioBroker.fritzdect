@@ -25,3 +25,17 @@ export interface OverviewItem {
         };
     };
 }
+
+/** One ioBroker state with optional metadata for writable controls. */
+export interface RestField {
+    val: string | number | boolean | null | undefined;
+    type: string;
+    role: string;
+    write?: boolean;
+    initial?: boolean;
+    unit?: string;
+    min?: number;
+    max?: number;
+    step?: number;
+    states?: Record<number, string>;
+}
