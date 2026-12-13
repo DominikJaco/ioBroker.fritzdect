@@ -3,9 +3,9 @@
 const { createInterface } = require('node:readline/promises');
 const { Writable } = require('node:stream');
 const { parseArgs } = require('node:util');
-const { RestClient, safeMessage } = require('../lib/rest-client');
+const { RestClient, RestHttpError, safeMessage } = require('../lib/rest-client');
 const { channels, fieldsFor, online, configurationFields } = require('../lib/rest-model');
-const { readConfig } = require('../lib/rest-commands');
+const { readUnit } = require('../lib/rest-unit');
 const { Fritz } = require('fritzdect-aha-nodejs');
 const { getRestDevices, getRestTemperatures, RestDeviceError } = require('../lib/rest-devices');
 
@@ -99,15 +99,30 @@ async function overviewRows(client) {
     const settings = { tsolldefault: 23, exclude_routines: true, exclude_templates: true };
     const overview = await client.api('overview');
     const rows = [];
+    const get = path => client.api(path);
+    let checkedDetail = false;
     for (const ch of channels(overview, settings).values()) {
         const fields = fieldsFor(ch, settings, undefined);
         let offset;
+        const configUID = [];
+        const unitUID = [];
         if (online(ch) && !ch.item.isGroupUnit && ch.item.interfaces?.thermostatInterface?.state === 'valid') {
             try {
-                const config = await readConfig(path => client.api(path), ch);
+                const { unit: config } = await readUnit(get, ch, 'configuration', configUID);
                 offset = configurationFields(config, true).offsetSet?.val ?? '–';
             } catch (error) {
                 offset = safeMessage(error);
+            }
+            // Compare the configuration lookup with one control preflight, read-only.
+            if (!checkedDetail && ch.uid.includes('%20')) {
+                checkedDetail = true;
+                try {
+                    await readUnit(get, ch, 'overview', unitUID);
+                } catch (error) {
+                    if (!unitUID.length || !(error instanceof RestHttpError)) {
+                        unitUID.push(safeMessage(error));
+                    }
+                }
             }
         }
         rows.push({
@@ -118,6 +133,8 @@ async function overviewRows(client) {
             lastInfoTime: fields.lastInfoTime?.val,
             offset,
             levelpercentage: fields.levelpercentage?.val,
+            ...(configUID.length ? { configUID: configUID.join(' → ') } : {}),
+            ...(unitUID.length ? { unitUID: unitUID.join(' → ') } : {}),
         });
     }
     return rows;
