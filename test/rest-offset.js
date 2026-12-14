@@ -75,7 +75,7 @@ const change = async (api, ch, from, to, beforeWrite, observe) => {
         sent = true;
         return api(path, method, body);
     };
-    await command(guarded, ch, 'offsetSet', to, async () => undefined);
+    await command(guarded, ch, 'offset', to, async () => undefined);
     ensure(sent, 'Offset wurde bereits anderweitig geändert.');
 };
 

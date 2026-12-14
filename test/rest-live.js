@@ -121,7 +121,7 @@ async function overviewRows(client) {
         if (online(ch) && !ch.item.isGroupUnit && ch.item.interfaces?.thermostatInterface?.state === 'valid') {
             try {
                 const { unit: config } = await readUnit(get, ch, 'configuration', configUID);
-                offset = configurationFields(config, true).offsetSet?.val ?? '–';
+                offset = configurationFields(config, true).offset?.val ?? '–';
             } catch (error) {
                 offset = permissionDenied(error) ? 'Zugriff verweigert (3001)' : safeMessage(error);
             }

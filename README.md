@@ -263,7 +263,37 @@ These devices are split into a device and an unit (the function itself). The dev
 - REST color lamps with a usable palette accept a JSON string such as `{"hue":359,"saturation":200}` on `nearestColor`. The adapter selects the closest preset on the hue/saturation disk. Existing color controls are unchanged.
 - For blinds, use `blindAlertActive`, `blindObstacle`, `blindOverheat` and `blindAlertMask` to distinguish alarms. AHA supplies a bit mask. REST reports named alerts. Unknown data is represented by `null`. The legacy `state` keeps its previous behavior.
 
+## REST thermostat controls
+
+Enable **Use Smart Home REST API (preview)** in the instance settings. AHA remains the default.
+Advanced device settings are enabled by default in REST mode. The other four options are off.
+Enabling an editor reads the existing schedule. Only an explicit write to `timer.apply` sends a plan.
+
+| Option | Effect |
+| --- | --- |
+| Advanced device settings | Write `offset` for internal sensors (−5 to +5 °C in 0.5 °C steps), numeric `komfort` and `absenk`, `adaptiveHeatingActive` and `devicelock` where supported. The adapter verifies each write. |
+| Thermostat schedules | Choose Off, Compact or Individual periods (Blockly) per instance. The editor appears on thermostats and groups reporting a compatible timer. |
+| Additional timestamps | Include measurement and event timestamps, Unix mode end times, `timer.nextMode` and `timer.nextTemperature`. |
+| Connection diagnostics | Include `info.lastSuccessfulPoll`, `info.failedPolls`, `info.lastError`, `isDeviceSubscribedLocally` and `lastConnectionTime`. |
+| Raw data (JSON) | Include the unit snapshot `rawUnit`, `timer.weekly` in the original minute format and `timer.mode`. These are read-only and can include device identifiers and names. |
+
+**Upgrading from rest.15** — move offset writes from `offsetSet` to `offset`. Existing objects and history remain in place. Disabled options stop updating their extra states and withdraw their write access. Enable the corresponding option for scripts that read those states. `info.connection`, `timer.nextChange` (Unix seconds), `endperiod` (local date and time) and `tchange` (°C) remain available.
+
+### Editing a heating schedule
+
+- **Compact** — write comfort periods to `DECT_<AIN>.timer.monday.periods`, for example `10:00-13:00, 17:30-24:00`. An empty day uses the reduced preset all day.
+- **Blockly** — edit `timer.monday.period1.start`, `.end` and `.enabled`. Write `true` to `timer.monday.add` to create a disabled slot. Fill in both times and enable it. Disable an existing slot to keep its ID for scripts.
+- Set `timer.enabled` to choose weekly operation or manual mode. Switching the editor off in Admin leaves the thermostat unchanged.
+- Write `true` to `timer.apply` to validate, send and read back the schedule, or to `timer.discard` to reload. Check `timer.status` for `saved`, `pending`, `conflict` or `unavailable`. Edits survive polls. A restart reloads the device schedule. A conflicting external edit requires a reload.
+- Use 15-minute steps. Split overnight periods at midnight. The adapter joins the two pieces before counting the four permitted switches per preset per day. Use manual mode to turn off scheduling.
+
+See the [German guide](docs/de/install.md) for examples and migration details.
+
 ## Changelog
+
+### 2.7.0-rest.16 (local preview)
+
+- Add optional compact and Blockly schedule editors with explicit apply, discard and readback. Make supported thermostat settings writable directly. Replace the preview-only `offsetSet` command with `offset` and make timestamps, diagnostics and raw data optional.
 
 ### 2.7.0-rest.15 (local preview)
 

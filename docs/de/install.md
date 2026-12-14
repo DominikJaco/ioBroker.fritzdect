@@ -55,7 +55,7 @@ den zuvor geprüften Pfad gesendet.
 
 Ab `2.7.0-rest.3` meldet der Adapter fehlende Zugriffsrechte bei der Konfigurationsabfrage gesammelt.
 Die Übersicht kann weiterhin Messwerte liefern. Die betroffene Einheit erhält in diesem Durchlauf keine
-Freigabe für `offsetSet`. Ein vorhandener Offset kann veraltet sein. Der Adapter prüft die Berechtigung
+Schreibfreigabe für `offset`. Ein vorhandener Offset kann veraltet sein. Der Adapter prüft die Berechtigung
 bei der nächsten Abfrage automatisch erneut.
 
 Mit diesem Test lassen sich ohne Geräteabfragen die Rechte der aktuellen Sitzung prüfen.
@@ -88,7 +88,7 @@ node test/rest-live.js http://fritz.box BENUTZERNAME --offset-test
 4. Ergebnis prüfen. Bei Verbindungsverlust, Programmabbruch oder Warnung den Offset und den Wochenplan
    in der Zentrale manuell kontrollieren. Danach die pausierten Automatiken wieder aktivieren.
 
-Der Test verwendet denselben Schreibbefehl wie `offsetSet`. Er vergleicht die wöchentlichen Schaltpunkte
+Der Test verwendet denselben Schreibbefehl wie `offset`. Er vergleicht die wöchentlichen Schaltpunkte
 und den Zeitplanmodus im Arbeitsspeicher. Er sendet keinen Zeitplan und legt kein Backup an.
 Die Rückmeldung gilt für die Konfiguration der Zentrale. Die Übernahme am Funkgerät wird damit nicht geprüft.
 
@@ -111,6 +111,20 @@ der Konfiguration für Temperaturfühler und der Statistiken für Strommessgerä
 Statistiken, Vorlagen und Routinen gelten auch im REST-Modus. Bei Verbindungsfehlern wechselt der Adapter
 weder zu AHA noch zu einer anderen Zentrale. Schreibbefehle werden nach einem Fehler nicht wiederholt.
 
+### REST-Optionen ab 2.7.0-rest.16
+
+Nach Aktivierung von REST erscheinen fünf Optionen in den Instanzeinstellungen.
+
+| Einstellung | Vorgabe | Wirkung |
+| --- | --- | --- |
+| Erweiterte Geräteeinstellungen | An | Schaltet unterstützte Thermostateinstellungen zum Schreiben frei und zeigt `offsetSensorMode`. |
+| Wochenpläne der Thermostate | Aus | Kompakte Tageszeilen oder einzelne Schaltzeiten für Blockly. |
+| Erweiterte Zeitinformationen | Aus | Ergänzt `lastInfoTime*`, `lastEventTime`, `boostEndTimeUnix`, `windowOpenEndTimeUnix`, `timer.nextTemperature` und `timer.nextMode`. |
+| Verbindungsdiagnose | Aus | Ergänzt `info.lastSuccessfulPoll`, `info.failedPolls`, `info.lastError`, `lastConnectionTime` und `isDeviceSubscribedLocally`. |
+| Rohdaten (JSON) | Aus | Zeigt die Übersicht der einzelnen Einheit als `rawUnit`, den Originalplan als `timer.weekly` und den gemeldeten Modus als `timer.mode`. Ohne Editor ist `timer.enabled` hier nur lesbar. Die Daten können Namen und Gerätekennungen enthalten. |
+
+**Beim Update von rest.15** bestehende Skripte von `offsetSet` auf `offset` umstellen. Der Adapter legt `offsetSet` nicht mehr an. Alte Objekte und ihre Historien bleiben erhalten. Abgewählte Zusatzdatenpunkte erhalten keine Aktualisierungen und verlieren ihre Schreibfreigabe. Die zugehörigen Optionen für bestehende Auswertungen wieder einschalten. `info.connection` und die Startmeldungen bleiben aktiv.
+
 ### Datenpunkte und Grenzen
 
 Die bisherigen Pfade `DECT_<AIN>`, `template_<AIN>` und `routine_<AIN>` verwenden die AIN ohne Leerzeichen.
@@ -122,10 +136,14 @@ Für Anfragen verwendet der Adapter die vollständige UID der jeweiligen Einheit
 | `isDeviceSubscribedLocally` | Lokale Anmeldung laut Zentrale, sofern gemeldet |
 | `lastConnectionTime` | Beginn des aktuellen Verbindungsstatus in Unix-Sekunden |
 | `lastInfoTime` | Zeitpunkt der letzten Temperaturmeldung in Unix-Sekunden. Fehlende Zeiten bleiben `null`. |
-| `offset` | Gemeldete Temperaturkorrektur in °C, nur lesbar |
-| `offsetSet` | Bei internem Sensor von −5 bis +5 °C in 0,5-°C-Schritten. Der Adapter liest den Wert nach dem Schreiben zurück. |
+| `offset` | Bei internem Thermostatfühler von −5 bis +5 °C in 0,5-°C-Schritten einstellbar. Bei externem Fühler nur lesbar. |
+| `komfort`, `absenk` | Numerische Vorgaben von 8 bis 28 °C in 0,5-°C-Schritten, sofern die Konfiguration die jeweilige Temperatur liefert. |
+| `devicelock` | Lokale Tastensperre des Thermostats |
+| `adaptiveHeatingActive` | Adaptives Heizen ein- oder ausschalten |
 | `memberUnitUids` | Liste der Gruppenmitglieder als JSON |
 | `levelpercentage` und `level` | 0 bis 100 Prozent und umgerechneter Wert von 0 bis 255. Rundungen sind möglich. |
+
+Schreibrechte hängen von der jeweiligen Gerätekonfiguration und der API-Sperre ab. Der Adapter liest die geänderte Thermostateinstellung nach jedem Schreibzugriff zurück.
 
 Das Setzen des Offsets übermittelt nur das Feld `temperatureOffset`. Der Adapter ändert weder den Sensormodus
 eines externen Fühlers noch überträgt er Wochenpläne. Er quittiert reguläre Schaltbefehle nach erfolgreicher
@@ -147,17 +165,29 @@ Nach erfolgreichem Schalten verwirft der Adapter höchstens eine abweichende ers
 
 ### Wochenplan und nächste Änderung
 
-Unter `DECT_<AIN>.timer` stehen nur lesbare Datenpunkte für Thermostate und Thermostatgruppen. Der Adapter überträgt keinen Zeitplan an die Zentrale und erstellt kein Backup.
+`DECT_<AIN>.timer.nextChange` bleibt ein Zeitstempel in Unix-Sekunden. `endperiod` enthält dieselbe Zeit als lesbares lokales Datum mit Uhrzeit, etwa `14.12.2026 13:00`. `tchange` zeigt den nächsten numerischen Sollwert. Die Angaben stammen aus der Übersicht der Zentrale. Fehlende Zeiten bleiben `null`.
 
-| Datenpunkt | Inhalt |
-| --- | --- |
-| `weekly` | JSON-Array aller gelieferten Schaltpunkte. `time` zählt Minuten seit Montag 00 Uhr. `[]` bedeutet leer. |
-| `mode` | Gemeldeter Zeitplanmodus |
-| `enabled` | `true` für `weekly`, `false` für `disabled` |
-| `nextChange` | Nächster gemeldeter Wechsel in Unix-Sekunden |
-| `nextTemperature` | Nächste gemeldete Temperatur in °C, sofern der Wechsel eine gültige Zeit und eine Temperatur hat |
+Die folgenden Beispiele beziehen sich auf `DECT_<AIN>.timer`. Der Editor erscheint bei lesbaren Wochenplänen von Thermostaten und Thermostatgruppen. Bei gruppierten Geräten den Plan der Gruppe prüfen. Ein Wechsel der Anzeige in den Instanzeinstellungen ändert den Heizplan auf der Zentrale nicht.
 
-Fehlende Angaben sind `null`. Scheitert die Konfigurationsabfrage für dieselbe UID, bleiben die letzten bestätigten Werte von `weekly`, `mode` und `enabled` als Ersatzwerte mit `q=64` erhalten. Ein erfolgreich gelesener leerer Plan ergibt `[]` mit `q=0`. Die nächsten Änderungen stammen aus der Übersicht und können auch ohne Berechtigung für die Konfiguration verfügbar sein. Der Zeitplan einer Gruppe steht gegebenenfalls nur bei der Gruppe. Bei einem Ausfall der gesamten Übersicht bleiben die zuletzt gelesenen Werte stehen. `info.connection` und `present` mitprüfen.
+#### Kompakt
+
+Für jeden Tag von `monday` bis `sunday` gibt es eine Zeile. Für Montag beispielsweise `monday.periods` auf `10:00-13:00, 17:30-24:00` setzen. So gilt die Komforttemperatur in zwei Zeiträumen. In den übrigen Stunden gilt die Absenktemperatur. Eine leere Zeile bedeutet einen ganzen Tag mit Absenktemperatur.
+
+#### Einzelne Schaltzeiten für Blockly
+
+1. Für einen zusätzlichen Zeitraum `monday.add` auf `true` setzen. Der Adapter legt einen deaktivierten Platz an. Bei zwei vorhandenen Zeiträumen heißt er `monday.period3`.
+2. Beispielsweise `monday.period3.start` auf `14:00` und `monday.period3.end` auf `16:00` setzen.
+3. `monday.period3.enabled` auf `true` setzen. Mit `false` bleibt die Nummer zur späteren Wiederverwendung erhalten.
+4. Zum Übernehmen `apply` auf `true` setzen und `status` prüfen. Für Blockly und JavaScript normale Steuerbefehle mit `ack=false` verwenden. Bei neu angelegten Plätzen erst auf die Rückmeldung von `add` warten.
+
+#### Speichern und Verwerfen
+
+- `enabled` wählt den Wochenbetrieb (`true`) oder manuellen Betrieb (`false`). Die Änderung gehört zum Entwurf. Beim reinen Moduswechsel sendet der Adapter nur den Modus.
+- `apply` prüft die ganze Woche, liest die aktuelle Konfiguration und überträgt ausschließlich die geänderten Zeitplaneinstellungen. Danach liest der Adapter den Plan zur Kontrolle zurück. Die Bestätigung bezieht sich auf die Zentrale.
+- `discard` verwirft den Entwurf und liest den Plan neu. Ein Neustart verwirft ebenfalls ungespeicherte Änderungen. Normale Abrufe lassen den Entwurf stehen.
+- `status` zeigt `saved` (bestätigt), `pending` (Entwurf), `conflict` (extern geändert) oder `unavailable` (gesperrt oder nicht lesbar). Bei einem Konflikt mit `discard` neu laden. Bei einem Fehler am Taster (`q=65`) die Meldung im Log prüfen. Nach einem Verbindungsabbruch zuerst den tatsächlichen Plan neu lesen.
+- In Viertelstunden planen. `24:00` ist nur als Ende zulässig. Zusammenhängende Zeiten desselben Tages als einen Zeitraum eintragen. Zeiten über Mitternacht in zwei Tagesabschnitte teilen. Der Adapter verbindet sie auch am Wochenwechsel. Pro Tag sind höchstens vier Wechsel auf Komfort und vier auf Absenkung zulässig. Ein übernommener Abschnitt vom Vortag kann einen fünften sichtbaren Zeitraum ergeben. Für eine Woche ohne Heizzeiten den vorhandenen Plan über `enabled=false` abschalten.
+- Die optionalen Rohdaten `weekly` enthalten die Minuten seit Montag 00 Uhr. Sie bleiben schreibgeschützt. Scheitert die Konfigurationsabfrage für dieselbe UID, kennzeichnet der Adapter die letzten bestätigten Rohdaten mit `q=64`. Zusätzlich `info.connection` und `present` prüfen.
 
 ### Temperatur und Betriebsart
 
@@ -192,7 +222,7 @@ Das bisherige `state` bleibt unverändert. Für die gemeinsame Auswertung beider
 
 Nach einem Neustart oder Verbindungsabbruch gleicht der Adapter die gespeicherten Geräte mit der nächsten erfolgreichen Übersicht ab. Fehlende Geräte erhalten `present=false`. Bei einem Ausfall der Übersicht zeigt `info.connection=false` die Störung an. Eigene Namen, individuelle Rollen und Verlaufseinstellungen bleiben beim Abgleich der Datenpunkte erhalten.
 
-Gerätesperren, Verbindungsstatus und gemeldete Farbmodi bestimmen die Schreibrechte. Beim Wechsel zurück zu AHA gibt der Adapter vorübergehend gesperrte gemeinsame Bedienelemente wieder frei. `offsetSet` und `nearestColor` bleiben im AHA-Modus gesperrt.
+Gerätesperren, Verbindungsstatus und gemeldete Farbmodi bestimmen die Schreibrechte. Beim Wechsel zurück zu AHA gibt der Adapter vorübergehend gesperrte gemeinsame Bedienelemente wieder frei. Die REST-Schreibrechte für zusätzliche Thermostateinstellungen, Wochenpläne und `nearestColor` entfallen im AHA-Modus.
 
 Bei aufeinanderfolgenden, noch wartenden `tsoll`-Befehlen für dasselbe Gerät wird nur der letzte ausgeführt. Vorlagenaufrufe bleiben einzeln erhalten. Scheitert ein Befehl, versucht der Adapter den aktuellen Wert zu lesen. Als Ersatz verwendet er den zuletzt bestätigten Wert oder `null`. Taster werden auf `false` zurückgesetzt. `ack=true` beendet die Bearbeitung. **`q=65` signalisiert den Fehler**, auch bei ausgeschaltetem Polling. Der Adapter wiederholt den Schreibversuch nicht.
 

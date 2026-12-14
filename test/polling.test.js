@@ -63,6 +63,8 @@ describe('Adapter polling', () => {
         adapter.namespace = 'fritzdect.0';
         adapter.getAdapterObjectsAsync = async () => ({
             'fritzdect.0.DECT_abc.tsoll': suspended,
+            'fritzdect.0.DECT_abc.offset': { type: 'state', common: { write: true, role: 'level.temperature' } },
+            'fritzdect.0.DECT_abc.timer.apply': { type: 'state', common: { write: true } },
             'fritzdect.0.DECT_abc.offsetSet': { type: 'state', common: { write: true } },
             'fritzdect.0.DECT_abc.state': { type: 'state', common: { write: false } },
             'fritzdect.1.DECT_abc.tsoll': suspended,
@@ -72,6 +74,8 @@ describe('Adapter polling', () => {
         await adapter.startup;
         assert.deepEqual(changes, [
             ['DECT_abc.tsoll', { common: { write: true }, native: { restSuspended: false } }],
+            ['DECT_abc.offset', { common: { write: false, min: -10, max: 10, role: 'value' } }],
+            ['DECT_abc.timer.apply', { common: { write: false } }],
             ['DECT_abc.offsetSet', { common: { write: false } }],
         ]);
     });

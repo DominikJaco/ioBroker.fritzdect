@@ -86,6 +86,75 @@
 			"lg": 12,
 			"xl": 12
 		},
+		"fritz_rest_advanced": {
+			"type": "checkbox",
+			"label": "Advanced device settings",
+			"hidden": "!data.fritz_rest",
+			"default": true,
+			"xs": 12,
+			"sm": 6,
+			"md": 6,
+			"lg": 4,
+			"xl": 4
+		},
+		"fritz_rest_schedule": {
+			"type": "select",
+			"label": "Thermostat schedules",
+			"hidden": "!data.fritz_rest",
+			"default": "off",
+			"xs": 12,
+			"sm": 6,
+			"md": 6,
+			"lg": 4,
+			"xl": 4,
+			"options": [
+				{
+					"label": "Off",
+					"value": "off"
+				},
+				{
+					"label": "Compact (one line per day)",
+					"value": "compact"
+				},
+				{
+					"label": "Individual periods (Blockly)",
+					"value": "periods"
+				}
+			]
+		},
+		"fritz_rest_times": {
+			"type": "checkbox",
+			"label": "Additional timestamps",
+			"hidden": "!data.fritz_rest",
+			"default": false,
+			"xs": 12,
+			"sm": 6,
+			"md": 6,
+			"lg": 4,
+			"xl": 4
+		},
+		"fritz_rest_diagnostics": {
+			"type": "checkbox",
+			"label": "Connection diagnostics",
+			"hidden": "!data.fritz_rest",
+			"default": false,
+			"xs": 12,
+			"sm": 6,
+			"md": 6,
+			"lg": 4,
+			"xl": 4
+		},
+		"fritz_rest_raw": {
+			"type": "checkbox",
+			"label": "Raw data (JSON)",
+			"hidden": "!data.fritz_rest",
+			"default": false,
+			"xs": 12,
+			"sm": 6,
+			"md": 6,
+			"lg": 4,
+			"xl": 4
+		},
 		"_thermostat": {
 			"newLine": true,
 			"type": "header",

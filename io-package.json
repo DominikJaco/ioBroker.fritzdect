@@ -1,8 +1,21 @@
 {
     "common": {
         "name": "fritzdect",
-        "version": "2.7.0-rest.15",
+        "version": "2.7.0-rest.16",
         "news": {
+            "2.7.0-rest.16": {
+                "en": "Edit weekly heating schedules and offsets directly in ioBroker and choose optional REST states",
+                "de": "Heizpläne und Offset direkt in ioBroker bearbeiten und zusätzliche REST-Datenpunkte auswählen",
+                "es": "Editar los horarios de calefacción y la compensación en ioBroker y elegir los estados REST opcionales",
+                "fr": "Modifier les programmes de chauffage et la correction de température dans ioBroker et choisir les états REST facultatifs",
+                "it": "Modifica i programmi di riscaldamento e la correzione in ioBroker e scegli gli stati REST opzionali",
+                "nl": "Pas verwarmingsschema’s en temperatuurcorrectie aan in ioBroker en kies optionele REST-statussen",
+                "pl": "Edytuj harmonogramy ogrzewania i korektę temperatury w ioBroker oraz wybierz opcjonalne stany REST",
+                "pt": "Edite horários de aquecimento e a correção de temperatura no ioBroker e escolha os estados REST opcionais",
+                "ru": "Редактирование расписаний отопления и поправки температуры в ioBroker и выбор дополнительных состояний REST",
+                "uk": "Редагування розкладів опалення й корекції температури в ioBroker та вибір додаткових станів REST",
+                "zh-cn": "直接在 ioBroker 中编辑每周供暖计划和温度偏移并选择可选的 REST 状态"
+            },
             "2.7.0-rest.15": {
                 "en": "Explain REST login delays and report the last poll error",
                 "de": "REST-Anmeldepausen erklären und den letzten Abruffehler anzeigen",
@@ -249,19 +262,6 @@
                 "pl": "Zaloguj wersję FW, scal Etsidevice do EtsiUnit",
                 "uk": "Log FW версія, об'єднати etsidevice в etsiunit",
                 "zh-cn": "日志FW版本，将EtsideVice合并到Etsiunit"
-            },
-            "2.6.0": {
-                "en": "support on-demand updates, temperature range",
-                "de": "Unterstützen Sie On-Demand-Updates, Temperaturbereich",
-                "ru": "Поддержка обновлений по требованию, температурный диапазон",
-                "pt": "Suporte atualizações sob demanda, faixa de temperatura",
-                "nl": "Ondersteuning on-demand updates, temperatuurbereik",
-                "fr": "Prise en charge des mises à jour à la demande, plage de température",
-                "it": "Supportare aggiornamenti su richiesta, intervallo di temperatura",
-                "es": "admitir actualizaciones a pedido, rango de temperatura",
-                "pl": "Obsługa aktualizacji na żądanie, zakres temperatur",
-                "uk": "Підтримуйте оновлення на вимогу, діапазон температури",
-                "zh-cn": "支持按需更新，温度范围"
             }
         },
         "messages": [
@@ -406,7 +406,12 @@
         "fritz_tsolldefault": 23,
         "fritz_exclude_templates": false,
         "fritz_exclude_routines": false,
-        "fritz_exclude_stats": false
+        "fritz_exclude_stats": false,
+        "fritz_rest_advanced": true,
+        "fritz_rest_schedule": "off",
+        "fritz_rest_times": false,
+        "fritz_rest_diagnostics": false,
+        "fritz_rest_raw": false
     },
     "objects": [],
     "instanceObjects": []

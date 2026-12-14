@@ -27,5 +27,13 @@
     "must be checked (true) to activate the reduced logging": "Waar mogelijk alleen gewijzigde waarden schrijven",
     "myColor": "mijnKleur",
     "myColor_tooltip": "Beschrijving van\nmyColor",
-    "options for the http.request (usually empty, unless you make test)": "opties voor het http.request (meestal leeg, tenzij je een test maakt)"
+    "options for the http.request (usually empty, unless you make test)": "opties voor het http.request (meestal leeg, tenzij je een test maakt)",
+    "Advanced device settings": "Geavanceerde apparaatinstellingen",
+    "Thermostat schedules": "Weekprogramma’s voor thermostaten",
+    "Off": "Uit",
+    "Compact (one line per day)": "Compact (één regel per dag)",
+    "Individual periods (Blockly)": "Afzonderlijke perioden (Blockly)",
+    "Additional timestamps": "Extra tijdstempels",
+    "Connection diagnostics": "Verbindingsdiagnose",
+    "Raw data (JSON)": "Ruwe gegevens (JSON)"
 }

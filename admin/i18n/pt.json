@@ -27,5 +27,13 @@
     "must be checked (true) to activate the reduced logging": "Gravar apenas valores alterados quando possível",
     "myColor": "minhaCor",
     "myColor_tooltip": "Descrição de\nmyColor",
-    "options for the http.request (usually empty, unless you make test)": "opções para http.request (geralmente vazio, a menos que você faça um teste)"
+    "options for the http.request (usually empty, unless you make test)": "opções para http.request (geralmente vazio, a menos que você faça um teste)",
+    "Advanced device settings": "Definições avançadas dos dispositivos",
+    "Thermostat schedules": "Programas semanais dos termóstatos",
+    "Off": "Desativado",
+    "Compact (one line per day)": "Compacto (uma linha por dia)",
+    "Individual periods (Blockly)": "Períodos individuais (Blockly)",
+    "Additional timestamps": "Horários adicionais",
+    "Connection diagnostics": "Diagnóstico da ligação",
+    "Raw data (JSON)": "Dados em bruto (JSON)"
 }

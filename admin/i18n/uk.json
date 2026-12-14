@@ -27,5 +27,13 @@
     "must be checked (true) to activate the reduced logging": "За можливості записувати лише змінені значення",
     "myColor": "myColor",
     "myColor_tooltip": "Опис\nmyColor",
-    "options for the http.request (usually empty, unless you make test)": "параметри для http.request (зазвичай пусті, якщо ви не робите тест)"
+    "options for the http.request (usually empty, unless you make test)": "параметри для http.request (зазвичай пусті, якщо ви не робите тест)",
+    "Advanced device settings": "Розширені налаштування пристроїв",
+    "Thermostat schedules": "Тижневі розклади термостатів",
+    "Off": "Вимкнено",
+    "Compact (one line per day)": "Стисло (рядок на день)",
+    "Individual periods (Blockly)": "Окремі періоди (Blockly)",
+    "Additional timestamps": "Додаткові мітки часу",
+    "Connection diagnostics": "Діагностика з’єднання",
+    "Raw data (JSON)": "Необроблені дані (JSON)"
 }

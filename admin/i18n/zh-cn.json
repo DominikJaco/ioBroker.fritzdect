@@ -27,5 +27,13 @@
     "must be checked (true) to activate the reduced logging": "在支持的情况下仅写入已更改的值",
     "myColor": "我的颜色",
     "myColor_tooltip": "\nmyColor的描述",
-    "options for the http.request (usually empty, unless you make test)": "http.request 的选项（通常为空，除非您进行测试）"
+    "options for the http.request (usually empty, unless you make test)": "http.request 的选项（通常为空，除非您进行测试）",
+    "Advanced device settings": "高级设备设置",
+    "Thermostat schedules": "恒温器每周计划",
+    "Off": "关闭",
+    "Compact (one line per day)": "紧凑模式（每天一行）",
+    "Individual periods (Blockly)": "单独时段 (Blockly)",
+    "Additional timestamps": "附加时间戳",
+    "Connection diagnostics": "连接诊断",
+    "Raw data (JSON)": "原始数据 (JSON)"
 }

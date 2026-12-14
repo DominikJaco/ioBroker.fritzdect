@@ -122,16 +122,18 @@ describe('REST mode in main.js', () => {
     it('is opt-in and keeps the instance paths and configured polling behavior', async () => {
         assert.equal(native.fritz_rest, false);
         assert.equal(items.fritz_rest.default, false);
-        const { adapter, states, objects, requests, message, replies, change, warnings } = await setup();
+        const { adapter, states, objects, requests, message, replies, change, warnings } = await setup({
+            fritz_rest_times: true,
+        });
         assert.deepEqual(warnings, []);
         assert.equal(adapter.polling, undefined);
         assert.equal(states.get(root + 'tsoll').val, 21);
         assert.equal(states.get(root + 'lastInfoTime').val, null);
-        assert.ok(objects.get(root + 'offsetSet').common.write);
-        assert.equal(objects.get(root + 'offset').common.write, false);
+        assert.ok(objects.get(root + 'offset').common.write);
+        assert.equal(objects.has(root + 'offsetSet'), false);
         assert.equal(states.get('info.connection').val, true);
         await change(root + 'tsoll', 20, true);
-        await change(root + 'offset', 3);
+        await change(root + 'offsetSet', 3);
         await adapter.onStateChange('fritzdect.0.' + root + 'tsoll', { val: 20, ack: false });
         assert.equal(requests.length, 2);
         await message('update');
@@ -144,7 +146,7 @@ describe('REST mode in main.js', () => {
     });
     it('acknowledges confirmed offsets, serializes writes and routes templates and routines', async () => {
         const { change, offset, states, requests, warnings } = await setup();
-        await change(root + 'offsetSet', -1.5);
+        await change(root + 'offset', -1.5);
         assert.equal(offset.internalOffset, -1.5);
         assert.deepEqual(states.get(root + 'offset'), { val: -1.5, ack: true, q: 0 });
         await change(root + 'tsoll', 18);
@@ -219,7 +221,7 @@ describe('REST mode in main.js', () => {
         assert.match(warnings[0], /3001/);
         assert.equal(states.get('info.connection').val, true);
         assert.equal(states.get('DECT_000010000003.offset').val, 2);
-        await change(root + 'offsetSet', -1);
+        await change(root + 'offset', -1);
         assert.ok(methods.every(m => m === 'GET'));
         denied = false;
         await adapter.update();
@@ -321,7 +323,10 @@ describe('REST mode in main.js', () => {
         }
     });
     it('tracks failed polls, limits repeated warnings and recovers on the next success', async () => {
-        const { adapter, f, states, warnings, overview } = await setup({ fritz_interval: 5 });
+        const { adapter, f, states, warnings, overview } = await setup({
+            fritz_rest_diagnostics: true,
+            fritz_interval: 5,
+        });
         const last = states.get('info.lastSuccessfulPoll').val;
         assert.ok(last > 0);
         f.mock.mockImplementation(async () => new Response(null, { status: 503 }));
@@ -341,7 +346,10 @@ describe('REST mode in main.js', () => {
         assert.equal(states.get('info.failedPolls').val, 0);
     });
     it('exposes read-only weekly plans, including groups, without writes or inferred switch times', async () => {
-        const { adapter, states, objects, overview, unit, change, f } = await setup();
+        const { adapter, states, objects, overview, unit, change, f } = await setup({
+            fritz_rest_raw: true,
+            fritz_rest_times: true,
+        });
         const weekly = [
             { time: 420, temperaturePreset: 'comfort' },
             { time: 1320, temperaturePreset: 'reduced' },
@@ -385,7 +393,7 @@ describe('REST mode in main.js', () => {
         assert.equal(states.get(path + 'enabled').val, null);
     });
     it('keeps the previous temperature separate from on/off modes and never writes on a poll', async () => {
-        const { adapter, unit, states, requests, change } = await setup();
+        const { adapter, unit, states, requests, change } = await setup({ fritz_rest_times: true });
         const t = unit.interfaces.thermostatInterface;
         const val = key => states.get(root + key).val;
         for (const [mode, hkrmode] of [
@@ -420,7 +428,7 @@ describe('REST mode in main.js', () => {
         assert.equal(val('setPointMode'), 'temperature');
     });
     it('keeps boost, window, holiday and summer states separate from the set point', async () => {
-        const { adapter, unit, states, change } = await setup();
+        const { adapter, unit, states, change } = await setup({ fritz_rest_times: true });
         const t = unit.interfaces.thermostatInterface;
         const val = key => states.get(root + key).val;
         Object.assign(t, {
@@ -530,7 +538,7 @@ describe('REST mode in main.js', () => {
             );
         }
         assert.equal(objects.has('DECT_grp1.offsetSet'), false);
-        assert.equal(objects.get('DECT_grp1.adaptiveHeatingActive').common.write, false);
+        assert.equal(objects.get('DECT_grp1.adaptiveHeatingActive').common.write, true);
         controls('DECT_012340000002-1', ['level', 'levelpercentage'], ['blindsopen', 'blindsclose', 'blindsstop']);
         controls('template_tmp1', [], ['toggle']);
         controls('routine_trg1', [], ['active']);
@@ -661,7 +669,7 @@ describe('REST mode in main.js', () => {
         assert.equal(requests.filter(r => r.method === 'POST').length, 2);
     });
     it('preserves the last plan on permission failure, including empty schedules and recovery', async () => {
-        const { adapter, states, unit, overview, objects, f } = await setup();
+        const { adapter, states, unit, overview, objects, f } = await setup({ fritz_rest_raw: true });
         let denied = false;
         const timer = { timerMode: 'weekly', weekly: [{ time: 480, temperaturePreset: 'comfort' }] };
         f.mock.mockImplementation(async url => {
@@ -682,19 +690,19 @@ describe('REST mode in main.js', () => {
         assert.equal(states.get(path).val, JSON.stringify(timer.weekly));
         assert.equal(states.get(path).q, 0x40);
         assert.equal(states.get(root + 'timer.enabled').val, true);
-        assert.equal(objects.get(root + 'offsetSet').common.write, false);
+        assert.equal(objects.get(root + 'offset').common.write, false);
         denied = false;
         timer.weekly = [];
         await adapter.update();
         assert.equal(states.get(path).val, '[]');
         assert.equal(states.get(path).q, 0);
-        assert.equal(objects.get(root + 'offsetSet').common.write, true);
+        assert.equal(objects.get(root + 'offset').common.write, true);
         denied = true;
         unit.UID = 'replacement';
         await adapter.update();
         assert.equal(states.get(path).val, null);
         assert.equal(states.get(path).q, 0);
-        assert.equal(objects.get(root + 'offsetSet').common.write, false);
+        assert.equal(objects.get(root + 'offset').common.write, false);
     });
     it('checks supported color modes at discovery and again immediately before writing', async () => {
         const { adapter, unit, objects, change, requests } = await setup();
@@ -712,7 +720,7 @@ describe('REST mode in main.js', () => {
         Object.assign(unit.interfaces.thermostatInterface, { isLockedDeviceApi: true });
         await adapter.update();
         assert.equal(objects.get(root + 'tsoll').common.write, false);
-        assert.equal(objects.get(root + 'offsetSet').common.write, false);
+        assert.equal(objects.get(root + 'offset').common.write, false);
     });
     it('does not coalesce set points across template actions', async () => {
         const { change, requests } = await setup();
@@ -800,7 +808,9 @@ describe('REST mode in main.js', () => {
         assert.ok(requests.every(r => r.method === 'GET'));
     });
     it('reports the failing stage in manual updates and clears the error after recovery', async () => {
-        const { adapter, logs, f, states, objects, overview, message, replies, unit } = await setup();
+        const { adapter, logs, f, states, objects, overview, message, replies, unit } = await setup({
+            fritz_rest_diagnostics: true,
+        });
         assert.equal(objects.get('info.lastError')?.common.write, false);
         assert.ok(logs.some(([level, msg]) => level === 'info' && msg.includes('login successful')));
         assert.ok(
@@ -829,7 +839,7 @@ describe('REST mode in main.js', () => {
     });
     it('reports the box wait at startup and keeps simultaneous rights and update requests local', async () => {
         const { message, replies, states, f, logs } = await setup(
-            {},
+            { fritz_rest_diagnostics: true },
             new Map(),
             new Map(),
             '<BlockTime>120</BlockTime>',
@@ -843,5 +853,263 @@ describe('REST mode in main.js', () => {
         for (const reply of replies) assert.match(reply.error, /blocked.*FRITZ!OS BlockTime/);
         assert.equal(f.mock.calls.length, 1);
         assert.equal(states.get('info.failedPolls').val, 2);
+    });
+});
+
+describe('REST optional modules and writable schedules', () => {
+    afterEach(() => mock.restoreAll());
+    const timerId = root + 'timer.';
+    const fixture = async (mode = 'compact', options = {}, objects = new Map(), states = new Map()) => {
+        const ctx = await setup({ fritz_rest_schedule: mode, ...options }, objects, states);
+        const { unit, f, overview, adapter, change } = ctx;
+        const t = {
+            temperatureOffset: { sensorMode: 'internal', internalOffset: 1 },
+            comfortTemperature: { mode: 'temperature', celsius: 22 },
+            reducedTemperature: { mode: 'temperature', celsius: 18 },
+            adaptiveHeatingModeEnabled: true,
+            lockedDeviceLocalEnabled: false,
+            lockedDeviceApiEnabled: false,
+        };
+        const timer = {
+            timerMode: 'weekly',
+            weekly: [
+                { time: 600, temperaturePreset: 'comfort' },
+                { time: 780, temperaturePreset: 'reduced' },
+                { time: 1020, temperaturePreset: 'comfort' },
+                { time: 1440, temperaturePreset: 'reduced' },
+            ],
+        };
+        const writes = [];
+        const flags = { deny: false, ignore: false, timeout: false, fail: false };
+        f.mock.mockImplementation(async (url, opts) => {
+            if (url.pathname.endsWith('/overview'))
+                return flags.fail ? new Response('', { status: 500 }) : Response.json(overview);
+            if (url.pathname.includes('/overview/units/')) return Response.json(unit);
+            assert.ok(url.pathname.endsWith('/configuration/units/x%201'));
+            if (flags.deny) return Response.json({ errors: [{ code: 3001 }] }, { status: 400 });
+            if (opts.method === 'PUT') {
+                const body = JSON.parse(opts.body);
+                writes.push(body);
+                if (!flags.ignore) {
+                    if (body.timer) Object.assign(timer, body.timer);
+                    else Object.assign(t, body.interfaces.thermostatInterface);
+                }
+                if (flags.timeout) throw new Error('dropped');
+                return new Response(null, { status: 204 });
+            }
+            return Response.json({ UID: unit.UID, interfaces: { thermostatInterface: t }, timer });
+        });
+        await adapter.update();
+        return {
+            ...ctx,
+            timer,
+            t,
+            flags,
+            writes,
+            value: dp => states.get(timerId + dp)?.val,
+            edit: (dp, ...values) => change(timerId + dp, values.length ? values[0] : true),
+        };
+    };
+    it('keeps new instances compact and shows settings only with REST', async () => {
+        for (const [key, val] of Object.entries(native).filter(([k]) => k.startsWith('fritz_rest_'))) {
+            assert.equal(items[key].hidden, '!data.fritz_rest');
+            assert.equal(items[key].default, val);
+        }
+        const { objects, states, change, writes } = await fixture('off', { fritz_rest_advanced: false });
+        for (const id of [
+            'rawUnit',
+            'timer.weekly',
+            'timer.apply',
+            'timer.nextMode',
+            'offsetSet',
+            'lastInfoTime',
+            'lastConnectionTime',
+            'offsetSensorMode',
+        ]) {
+            assert.equal(objects.has(root + id), false, id);
+        }
+        assert.equal(objects.has('info.failedPolls'), false);
+        assert.equal(states.get('info.connection').val, true);
+        assert.equal(objects.get(timerId + 'nextChange').common.unit, 's');
+        for (const id of ['offset', 'komfort', 'absenk', 'devicelock', 'adaptiveHeatingActive']) {
+            assert.equal(objects.get(root + id).common.write, false);
+            await change(root + id, 1);
+        }
+        assert.equal(writes.length, 0);
+    });
+    it('writes only the requested supported setting and checks locks', async () => {
+        const { objects, states, change, writes, t, adapter } = await fixture();
+        for (const [dp, input, name, expected] of [
+            ['komfort', 21.5, 'comfortTemperature', { mode: 'temperature', celsius: 21.5 }],
+            ['absenk', 16, 'reducedTemperature', { mode: 'temperature', celsius: 16 }],
+            ['devicelock', true, 'lockedDeviceLocalEnabled', true],
+            ['adaptiveHeatingActive', false, 'adaptiveHeatingModeEnabled', false],
+        ]) {
+            assert.equal(objects.get(root + dp).common.write, true);
+            await change(root + dp, input);
+            assert.deepEqual(writes.at(-1), { interfaces: { thermostatInterface: { [String(name)]: expected } } });
+            assert.equal(states.get(root + dp).val, input);
+        }
+        await change(root + 'komfort', 21.75);
+        t.lockedDeviceApiEnabled = true;
+        await change(root + 'absenk', 17);
+        await adapter.update();
+        assert.equal(objects.get(root + 'absenk').common.write, false);
+        assert.equal(writes.length, 4);
+    });
+    it('keeps compact edits across polling and submits only the verified timer', async () => {
+        const { edit, value, objects, adapter, writes, states, timer } = await fixture('compact', {
+            fritz_rest_raw: true,
+        });
+        assert.ok(objects.has(root + 'rawUnit'));
+        assert.equal(objects.has(timerId + 'monday.add'), false);
+        assert.equal(value('monday.periods'), '10:00-13:00, 17:00-24:00');
+        await edit('monday.periods', '10:15-12:45');
+        await adapter.update();
+        assert.equal(value('monday.periods'), '10:15-12:45');
+        assert.equal(value('status'), 'pending');
+        assert.equal(writes.length, 0);
+        await edit('apply');
+        assert.deepEqual(writes, [
+            {
+                timer: {
+                    timerMode: 'weekly',
+                    weekly: [
+                        { time: 615, temperaturePreset: 'comfort' },
+                        { time: 765, temperaturePreset: 'reduced' },
+                    ],
+                },
+            },
+        ]);
+        assert.equal(value('weekly'), JSON.stringify(timer.weekly));
+        assert.equal(value('status'), 'saved');
+        assert.deepEqual(states.get(timerId + 'apply'), { val: false, ack: true, q: 0 });
+        await edit('enabled', false);
+        await edit('apply');
+        assert.deepEqual(writes[1], { timer: { timerMode: 'disabled' } });
+        await edit('apply');
+        assert.equal(writes.length, 2);
+    });
+    it('adds Blockly slots locally and keeps disabled IDs stable across polling', async () => {
+        const { edit, value, adapter, writes, objects, states } = await fixture('periods');
+        assert.equal(objects.has(timerId + 'monday.periods'), false);
+        assert.equal(objects.has(timerId + 'monday.period3.start'), false);
+        await edit('monday.add');
+        assert.equal(value('monday.period3.enabled'), false);
+        assert.equal(value('monday.add'), false);
+        await Promise.all([
+            edit('monday.period3.start', '14:00'),
+            edit('monday.period3.end', '15:00'),
+            edit('monday.period3.enabled'),
+            edit('monday.period1.enabled', false),
+        ]);
+        assert.equal(writes.length, 0);
+        await edit('apply');
+        await adapter.update();
+        assert.deepEqual(
+            writes[0].timer.weekly.map(p => p.time),
+            [840, 900, 1020, 1440],
+        );
+        assert.equal(value('monday.period1.enabled'), false);
+        assert.equal(value('monday.period2.start'), '17:00');
+        assert.equal(value('monday.period3.start'), '14:00');
+        await edit('monday.period3.start', '14:05');
+        assert.equal(states.get(timerId + 'monday.period3.start').q, 0x41);
+        assert.equal(value('monday.period3.start'), '14:00');
+        await edit('monday.period3.end', '18:00');
+        await edit('apply');
+        assert.equal(writes.length, 1);
+        await edit('discard');
+        assert.equal(value('monday.period3.end'), '15:00');
+        assert.equal(value('status'), 'saved');
+    });
+    it('blocks stale, locked and unauthorized drafts and allows reloading', async () => {
+        const { edit, value, timer, adapter, writes, flags, t, objects } = await fixture();
+        await edit('tuesday.periods', '11:00-12:00');
+        timer.weekly[0].time = 630;
+        await edit('apply');
+        assert.equal(value('status'), 'conflict');
+        await edit('discard');
+        assert.equal(value('tuesday.periods'), '');
+        assert.equal(value('status'), 'saved');
+        assert.equal(value('monday.periods'), '10:30-13:00, 17:00-24:00');
+        await edit('monday.periods', '06:00-10:00');
+        t.lockedDeviceApiEnabled = true;
+        await edit('apply');
+        flags.deny = true;
+        await adapter.update();
+        assert.equal(objects.get(timerId + 'apply').common.write, false);
+        assert.equal(value('status'), 'unavailable');
+        flags.deny = false;
+        t.lockedDeviceApiEnabled = false;
+        await adapter.update();
+        assert.equal(value('status'), 'pending');
+        assert.equal(writes.length, 0);
+    });
+    it('never retries failed writes or acknowledges an unconfirmed plan', async () => {
+        for (const failure of ['ignore', 'timeout']) {
+            const { edit, states, value, adapter, writes, flags } = await fixture();
+            await edit('monday.periods', '06:00-10:00');
+            flags.fail = true;
+            await assert.rejects(adapter.update());
+            flags.fail = false;
+            await adapter.update();
+            assert.equal(value('status'), 'pending');
+            flags[failure] = true;
+            await edit('apply');
+            assert.equal(states.get(timerId + 'apply').q, 0x41);
+            assert.equal(writes.length, 1);
+            await adapter.update();
+            assert.notEqual(value('status'), 'saved');
+            await edit('discard');
+            assert.equal(writes.length, 1);
+        }
+    });
+    it('keeps Blockly slot numbers when two slots once used the same period', async () => {
+        const { edit, value, adapter, objects, states } = await fixture('periods');
+        await edit('monday.add');
+        await edit('monday.period1.enabled', false);
+        await edit('monday.period3.start', '10:00');
+        await edit('monday.period3.end', '13:00');
+        await edit('monday.period3.enabled');
+        await edit('apply');
+        assert.equal(value('monday.period1.enabled'), false);
+        assert.equal(value('monday.period3.enabled'), true);
+        await adapter.onUnload(() => {});
+        const next = await fixture('periods', {}, objects, states);
+        assert.equal(next.value('monday.period1.enabled'), false);
+        assert.equal(next.value('monday.period3.enabled'), true);
+    });
+    it('does not expose sensitive meter or login details in optional unit JSON', async () => {
+        const { unit, states, adapter } = await fixture('off', { fritz_rest_raw: true });
+        Object.assign(unit.interfaces, { smartmeterInterface: { state: 'valid', smartmeterId: 'private-id' } });
+        Object.assign(unit, { pushMail: { recipient: 'private-mail' }, sid: 'private-sid' });
+        await adapter.update();
+        const json = states.get(root + 'rawUnit').val;
+        assert.equal(JSON.parse(json).UID, unit.UID);
+        assert.doesNotMatch(json, /private/);
+    });
+    it('prevents a changed unit identity from inheriting a draft or an apply command', async () => {
+        const { edit, adapter, unit, writes, states } = await fixture();
+        await edit('monday.periods', '08:00-11:00');
+        unit.UID = 'replacement';
+        await Promise.all([adapter.update(), edit('apply')]);
+        assert.equal(writes.length, 0);
+        assert.equal(states.get(timerId + 'apply').q, 0x41);
+    });
+    it('retires offsetSet and revokes editor writes when disabled without deleting history', async () => {
+        const old = { type: 'state', common: { write: true, custom: { history: true } } };
+        const objects = new Map([
+            [root + 'offsetSet', old],
+            [timerId + 'monday.period1.start', structuredClone(old)],
+        ]);
+        const { change, requests } = await setup({}, objects);
+        for (const [id, obj] of objects) {
+            if (!id.endsWith('offsetSet') && !id.endsWith('period1.start')) continue;
+            assert.equal(obj.common.write, false);
+            assert.ok(obj.common.custom.history);
+            await change(id, 1);
+        }
+        assert.ok(requests.every(req => req.method === 'GET'));
     });
 });

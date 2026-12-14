@@ -32,6 +32,17 @@ const model = unit =>
         ).values(),
     ][0];
 describe('REST states', () => {
+    it('formats the next change in the configured time zone and preserves the numeric target', () => {
+        const unit = thermostat();
+        Object.assign(unit.interfaces.thermostatInterface, {
+            nextChange: { changeTime: 1797249600, temperatureChange: { mode: 'temperature', celsius: 21.5 } },
+        });
+        const ch = model(unit);
+        const fields = fieldsFor(ch, { timeZone: 'Europe/Berlin' }, null);
+        assert.equal(fields.endperiod.val, '14.12.2026 13:00');
+        assert.equal(fields.tchange.val, 21.5);
+        assert.equal(fieldsFor(ch, { timeZone: 'UTC' }, null).endperiod.val, '14.12.2026 12:00');
+    });
     it('matches on AIN, keeps the full resource UID and separates both clocks', () => {
         const unit = thermostat(),
             ch = model(unit);
@@ -167,7 +178,7 @@ describe('REST controls', () => {
             if (method) writes.push({ path, body });
             return path.startsWith('configuration') ? config : unit;
         };
-        const send = val => command(api, ch, 'offsetSet', val, async () => null);
+        const send = val => command(api, ch, 'offset', val, async () => null);
         await assert.rejects(send(-1.5), /not confirmed/);
         assert.deepEqual(writes, [
             {
@@ -180,9 +191,9 @@ describe('REST controls', () => {
             },
         ]);
         offset.internalOffset = -1.5;
-        assert.deepEqual(await send(-1.5), { offset: -1.5, offsetSet: -1.5 });
+        assert.deepEqual(await send(-1.5), { offset: -1.5 });
         offset.sensorMode = 'external';
-        assert.equal(configurationFields(config, true).offsetSet, undefined);
+        assert.ok(!('write' in configurationFields(config, true).offset));
         await assert.rejects(send(2), /unavailable/);
         await assert.rejects(send(5.5));
         assert.equal(writes.length, 1);

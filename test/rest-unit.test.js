@@ -85,7 +85,7 @@ describe('DECT REST unit addressing', () => {
             return unit;
         };
         await assert.rejects(
-            command(api, channel(), 'offsetSet', 2, async () => null),
+            command(api, channel(), 'offset', 2, async () => null),
             /permission denied.*3001/,
         );
         assert.deepEqual(calls, [
@@ -107,7 +107,7 @@ describe('DECT REST unit addressing', () => {
                     body.interfaces.thermostatInterface.temperatureOffset;
             return config;
         };
-        assert.deepEqual(await command(api, ch, 'offsetSet', -1, async () => null), { offset: -1, offsetSet: -1 });
+        assert.deepEqual(await command(api, ch, 'offset', -1, async () => null), { offset: -1 });
         assert.deepEqual(calls, [
             ['GET', 'overview/units/' + encoded],
             ['GET', 'configuration/units/' + encoded],
