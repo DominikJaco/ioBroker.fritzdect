@@ -13,13 +13,19 @@ const createAdapter = proxyquire('../main', {
     },
 });
 
-const setup = async (config = {}, initialObjects = new Map(), initialStates = new Map()) => {
+const setup = async (
+    config = {},
+    initialObjects = new Map(),
+    initialStates = new Map(),
+    challenge = '<Challenge>2$5$0102$5$0304</Challenge>',
+) => {
     const adapter = createAdapter();
     const states = initialStates;
     const objects = initialObjects;
     const requests = [];
     const replies = [];
     const warnings = [];
+    const logs = [];
     const unit = {
         UID: 'x 1',
         ain: '00001 0000002',
@@ -43,7 +49,7 @@ const setup = async (config = {}, initialObjects = new Map(), initialStates = ne
         assert.equal(url.origin, 'http://instance.invalid');
         const path = decodeURIComponent(url.pathname);
         if (path === '/login_sid.lua') {
-            if (method === 'GET') return new Response('<Challenge>2$5$0102$5$0304</Challenge>');
+            if (method === 'GET') return new Response(challenge);
             assert.equal(body.get('username'), '');
             return new Response('<SID>abcdef0123456789</SID>');
         }
@@ -74,7 +80,15 @@ const setup = async (config = {}, initialObjects = new Map(), initialStates = ne
             fritz_interval: 0,
             ...config,
         },
-        log: { info() {}, debug() {}, warn: msg => warnings.push(msg), error: msg => warnings.push(msg) },
+        log: {
+            info: msg => logs.push(['info', msg]),
+            debug: msg => logs.push(['debug', msg]),
+            warn: msg => warnings.push(msg),
+            error: msg => {
+                logs.push(['error', msg]);
+                warnings.push(msg);
+            },
+        },
         getForeignObjectAsync: async () => ({ common: {} }),
         getObjectAsync: async id => objects.get(id),
         getAdapterObjectsAsync: async () =>
@@ -100,7 +114,7 @@ const setup = async (config = {}, initialObjects = new Map(), initialStates = ne
     const change = (name, val, ack = false) => adapter.onStateChange('fritzdect.1.' + name, { val, ack });
     const message = command =>
         adapter.onMessage({ from: 'admin', command, callback: {}, message: { url: 'https://other.invalid' } });
-    return { f, adapter, requests, replies, warnings, objects, states, unit, overview, change, message, offset };
+    return { f, adapter, requests, replies, logs, warnings, objects, states, unit, overview, change, message, offset };
 };
 const root = 'DECT_000010000002.';
 describe('REST mode in main.js', () => {
@@ -784,5 +798,50 @@ describe('REST mode in main.js', () => {
         await adapter.update();
         assert.equal(states.get(root + 'windowopenactivetime').val, 20);
         assert.ok(requests.every(r => r.method === 'GET'));
+    });
+    it('reports the failing stage in manual updates and clears the error after recovery', async () => {
+        const { adapter, logs, f, states, objects, overview, message, replies, unit } = await setup();
+        assert.equal(objects.get('info.lastError')?.common.write, false);
+        assert.ok(logs.some(([level, msg]) => level === 'info' && msg.includes('login successful')));
+        assert.ok(
+            logs.some(([level, msg]) => level === 'info' && msg.includes('1 devices') && msg.includes('1 units')),
+        );
+        assert.doesNotMatch(JSON.stringify(logs), /abcdef0123456789|Radiator|0000002|private|instance.invalid/);
+        f.mock.mockImplementation(async () => new Response('private response'));
+        await message('update');
+        assert.equal(replies[0].result, false);
+        assert.match(replies[0].error, /overview.*invalid JSON/);
+        assert.equal(states.get('info.lastError').val, replies[0].error);
+        f.mock.mockImplementation(async url =>
+            Response.json(url.pathname.endsWith('/overview') ? overview : { UID: unit.UID }),
+        );
+        const writer = mock.method(adapter, 'setStateAsync', async (id, state) => {
+            if (id === root + 'present') throw new Error('private info');
+            states.set(id, state);
+        });
+        await message('update');
+        assert.match(replies[1].error, /ioBroker.*publication/);
+        assert.doesNotMatch(replies[1].error, /private/);
+        writer.mock.restore();
+        await adapter.update();
+        assert.equal(states.get('info.lastError').val, '');
+        assert.equal(states.get('info.connection').val, true);
+    });
+    it('reports the box wait at startup and keeps simultaneous rights and update requests local', async () => {
+        const { message, replies, states, f, logs } = await setup(
+            {},
+            new Map(),
+            new Map(),
+            '<BlockTime>120</BlockTime>',
+        );
+        assert.ok(logs.some(([level, msg]) => level === 'error' && msg.includes('FRITZ!OS BlockTime')));
+        assert.equal(states.get('info.connection').val, false);
+        assert.equal(states.get('info.failedPolls').val, 1);
+        assert.match(states.get('info.lastError').val, /FRITZ!OS BlockTime/);
+        await Promise.all([message('rights'), message('update')]);
+        assert.equal(replies.length, 2);
+        for (const reply of replies) assert.match(reply.error, /blocked.*FRITZ!OS BlockTime/);
+        assert.equal(f.mock.calls.length, 1);
+        assert.equal(states.get('info.failedPolls').val, 2);
     });
 });

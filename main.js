@@ -3996,8 +3996,12 @@ class Fritzdect extends utils.Adapter {
         }
     }
     async createObject(typ, newId, name, role) {
-        this.log.info('____________________________________________');
-        this.log.info(`create Main object ${typ} ${newId} ${name} ${role}`);
+        if (this.config?.fritz_rest === true) {
+            this.log.debug(`REST: creating channel with role ${role}`);
+        } else {
+            this.log.info('____________________________________________');
+            this.log.info(`create Main object ${typ} ${newId} ${name} ${role}`);
+        }
         await this.setObjectNotExistsAsync(typ + newId, {
             type: 'channel',
             common: {

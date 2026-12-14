@@ -128,4 +128,54 @@ describe('REST session', () => {
         }
         assert.equal(calls.length, 2);
     });
+    it('distinguishes a local pause after TLS failure from a box BlockTime and HTTP 429', async () => {
+        const { client, calls } = setup();
+        client.request = async () => {
+            throw new TypeError('secret URL', {
+                cause: Object.assign(new Error('private'), { code: 'DEPTH_ZERO_SELF_SIGNED_CERT' }),
+            });
+        };
+        await assert.rejects(client.api('overview'), /login challenge.*DEPTH_ZERO_SELF_SIGNED_CERT/);
+        client.request = async () => {
+            calls.push(true);
+            return new Response('private');
+        };
+        await assert.rejects(client.api('overview'), error => {
+            assert.match(safeMessage(error), /blocked.*adapter.*1 s.*DEPTH_ZERO_SELF_SIGNED_CERT/);
+            assert.doesNotMatch(safeMessage(error), /private|secret|429/);
+            return true;
+        });
+        assert.equal(calls.length, 0);
+        const box = setup('<BlockTime>120</BlockTime>');
+        await assert.rejects(box.client.api('overview'), /blocked.*FRITZ!OS BlockTime.*120 s/);
+        await assert.rejects(box.client.api('overview'), /blocked.*FRITZ!OS BlockTime/);
+        assert.equal(box.calls.length, 1);
+        const limited = setup(new Response('private', { status: 429, headers: { 'Retry-After': '90' } }));
+        await assert.rejects(limited.client.api('overview'), /HTTP 429/);
+        await assert.rejects(limited.client.api('overview'), /blocked.*Retry-After.*90 s/);
+        assert.equal(limited.calls.length, 1);
+    });
+    it('labels transport, authentication and parsing failures without exposing raw inputs', async () => {
+        for (const [code, expected] of [
+            ['ECONNREFUSED', 'ECONNREFUSED'],
+            ['ENOTFOUND', 'ENOTFOUND'],
+            ['private', 'network request failed'],
+        ]) {
+            const { client } = setup();
+            client.request = async () => {
+                throw Object.assign(new Error('secret'), { cause: { code } });
+            };
+            await assert.rejects(client.api('overview'), error => {
+                assert.ok(safeMessage(error).includes(expected));
+                assert.doesNotMatch(safeMessage(error), /secret|private|gateway.invalid/);
+                return true;
+            });
+        }
+        const { client } = setup(challenge, session, '<html>private');
+        await assert.rejects(client.api('overview'), /overview.*invalid JSON/);
+        await assert.rejects(
+            setup(challenge, '<SID>0000000000000000</SID><BlockTime>40</BlockTime>').client.login(),
+            /rejected.*BlockTime.*40 s/,
+        );
+    });
 });

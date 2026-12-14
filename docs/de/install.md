@@ -202,6 +202,16 @@ Bei der Diagnose über `sendTo` liefert `devices` im AHA-Modus die XML-Antwort w
 
 Der Adapter liest die Minutenwerte für `boostactivetime` und `windowopenactivetime` beim Start auch aus älteren Texteinstellungen als Zahlen ein. Der gültige Bereich reicht von 0 bis 1440 Minuten. Bei fehlenden oder ungültigen Instanzeinstellungen gelten 5 Minuten. Im REST-Modus bleiben gültige bestätigte Werte je Gerät erhalten. Ungültige gespeicherte Werte werden durch die jeweilige Instanzeinstellung ersetzt. Die Umwandlung aktiviert keine Heizfunktion.
 
+### REST-Diagnose ab 2.7.0-rest.15
+
+`info.lastError` zeigt den letzten Fehler des REST-Übersichtsabrufs. Nach einem erfolgreichen Abruf ist der Text leer. Bei einer Anmeldepause zeigt die Meldung die verbleibenden Sekunden zum Zeitpunkt des Abrufs. Während der Wartezeit sendet der Adapter keine weitere Anmeldung.
+
+- `adapter` kennzeichnet die lokale Pause nach einem fehlgeschlagenen Anmeldeversuch. Prüfe den vorherigen Fehler in derselben Meldung.
+- `FRITZ!OS BlockTime` gibt die von der Zentrale gemeldete Wartezeit an.
+- `HTTP 429 Retry-After` kennzeichnet eine HTTP-Ratenbegrenzung mit einer Wartezeit für die Anmeldung.
+
+Auf Stufe `info` erscheinen Start, Anmeldung mit Sitzungsrechten, erster erfolgreicher Abruf und Wiederherstellung. Der erste automatische Abruffehler erscheint als `error`, jeder zehnte als `warn`. Auf Stufe `debug` erscheinen zusätzlich die einzelnen Abrufe, HTTP-Status, Dauer und Verarbeitungsschritte. Bei einer Sperre die Wartezeit ablaufen lassen und den nächsten automatischen Abruf abwarten.
+
 ## Geräte über REST abrufen (Diagnose im AHA-Modus)
 
 1. Die Instanz mit den gespeicherten FRITZ!Box-Zugangsdaten starten und die Anmeldung abwarten.

@@ -1,8 +1,21 @@
 {
     "common": {
         "name": "fritzdect",
-        "version": "2.7.0-rest.14",
+        "version": "2.7.0-rest.15",
         "news": {
+            "2.7.0-rest.15": {
+                "en": "Explain REST login delays and report the last poll error",
+                "de": "REST-Anmeldepausen erklären und den letzten Abruffehler anzeigen",
+                "ru": "Пояснения к задержкам входа REST и отображение последней ошибки опроса",
+                "pt": "Explica as pausas de autenticação REST e mostra o último erro de consulta",
+                "nl": "Verklaart wachttijden bij REST-aanmelding en toont de laatste opvraagfout",
+                "fr": "Explique les délais de connexion REST et affiche la dernière erreur de lecture",
+                "it": "Spiega le attese di accesso REST e mostra l’ultimo errore di lettura",
+                "es": "Explica las esperas de acceso REST y muestra el último error de consulta",
+                "pl": "Wyjaśnia przerwy w logowaniu REST i wyświetla ostatni błąd odczytu",
+                "uk": "Пояснення затримок входу REST і показ останньої помилки опитування",
+                "zh-cn": "解释 REST 登录等待时间并显示上次轮询错误"
+            },
             "2.7.0-rest.14": {
                 "en": "Store boost and window-open durations as numbers",
                 "de": "Boost- und Fenster-offen-Dauer als Zahlen speichern",

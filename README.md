@@ -265,6 +265,10 @@ These devices are split into a device and an unit (the function itself). The dev
 
 ## Changelog
 
+### 2.7.0-rest.15 (local preview)
+
+- Show the source and duration of REST login delays. Honor HTTP 429 Retry-After on login. Log session rights, initial poll counts and recovery. The read-only `info.lastError` reports the latest poll failure and clears on success.
+
 ### 2.7.0-rest.14 (local preview)
 
 - Convert legacy text values for `boostactivetime` and `windowopenactivetime` to numeric minutes at startup in AHA and REST. Preserve valid per-device durations in REST mode.
